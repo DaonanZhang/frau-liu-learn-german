@@ -106,4 +106,31 @@ describe("ActivatePage legal consent", () => {
     const consentLabel = screen.getByText("我已阅读并同意").closest("label");
     expect(getComputedStyle(consentLabel).minHeight).toBe("44px");
   });
+
+  it("registers a Brazilian mobile number with country code +55", async () => {
+    renderPage();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "+55" } });
+    fireEvent.change(screen.getByPlaceholderText("请输入10至12位手机号"), {
+      target: { value: "11912345678" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("请输入邮箱"), {
+      target: { value: "learner@example.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("请输入至少6位密码"), {
+      target: { value: "secret1" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "我已阅读并同意本用户协议及隐私政策" })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "立即注册" }));
+
+    await waitFor(() => {
+      expect(mocks.registerUser).toHaveBeenCalledWith({
+        telephone: "11912345678",
+        countryCode: "+55",
+        email: "learner@example.com",
+        password: "secret1",
+      });
+    });
+  });
 });

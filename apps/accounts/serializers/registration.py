@@ -2,22 +2,28 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-COUNTRY_CODE_CHOICES = (
-    ("+86", "CN"),
-    ("+49", "DE"),
-    ("+43", "AT"),
-    ("+41", "CH"),
-    ("+852", "CN-HK"),
-    ("+853", "CN-MO"),
-    ("+886", "CN-TW"),
-    ("+65", "SG"),
-    ("+81", "JP"),
-    ("+82", "KR"),
-    ("+44", "GB"),
-    ("+33", "FR"),
-    ("+1", "US"),
-    ("+61", "AU"),
+COUNTRY_PHONE_RULES = (
+    ("+86", "CN", "中国", 11, 11),
+    ("+49", "DE", "德国", 10, 12),
+    ("+43", "AT", "奥地利", 7, 14),
+    ("+41", "CH", "瑞士", 9, 10),
+    ("+852", "CN-HK", "中国香港", 8, 8),
+    ("+853", "CN-MO", "中国澳门", 8, 8),
+    ("+886", "CN-TW", "中国台湾", 9, 10),
+    ("+65", "SG", "新加坡", 8, 8),
+    ("+81", "JP", "日本", 10, 11),
+    ("+82", "KR", "韩国", 9, 11),
+    ("+44", "GB", "英国", 10, 11),
+    ("+33", "FR", "法国", 9, 10),
+    ("+1", "US", "美国", 10, 11),
+    ("+55", "BR", "巴西", 10, 12),
+    ("+61", "AU", "澳大利亚", 9, 10),
 )
+COUNTRY_CODE_CHOICES = tuple((code, region) for code, region, _, _, _ in COUNTRY_PHONE_RULES)
+PHONE_LENGTH_RULES = {
+    code: (country_name, min_length, max_length)
+    for code, _, country_name, min_length, max_length in COUNTRY_PHONE_RULES
+}
 
 # =========================
 # Step 1: verify code
@@ -58,10 +64,19 @@ class RegisterSerializer(serializers.Serializer):
     )
 
     def validate_telephone(self, value: str) -> str:
-        cleaned = "".join(ch for ch in str(value or "").strip() if ch.isdigit())
-        if len(cleaned) != 11:
-            raise serializers.ValidationError("手机号必须为11位数字。")
-        return cleaned
+        return "".join(ch for ch in str(value or "").strip() if ch.isdigit())
+
+    def validate(self, attrs):
+        country_name, min_length, max_length = PHONE_LENGTH_RULES[attrs["country_code"]]
+        telephone = attrs["telephone"]
+        if not min_length <= len(telephone) <= max_length:
+            length_text = (
+                f"{min_length}位" if min_length == max_length else f"{min_length}至{max_length}位"
+            )
+            raise serializers.ValidationError(
+                {"telephone": f"{country_name}手机号必须为{length_text}数字。"}
+            )
+        return attrs
 
     def validate_email(self, value: str) -> str:
         normalized = str(value or "").strip().lower()

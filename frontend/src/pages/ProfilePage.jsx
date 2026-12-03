@@ -13,24 +13,8 @@ import ReferralCampaignPanel from "../components/ReferralCampaignPanel.jsx";
 import { hasModuleAccess } from "../utils/moduleAccess.js";
 import { MODULES_BY_ID } from "./Homepage/homeShared.js";
 import PromotionCampaignReportCard from "./profile/PromotionCampaignReportCard.jsx";
+import { COUNTRY_CODE_OPTIONS } from "../utils/phoneCountries.js";
 import "./ProfilePage.css";
-
-const COUNTRY_CODE_OPTIONS = [
-  { value: "+86", label: "🇨🇳 中国 +86" },
-  { value: "+49", label: "🇩🇪 德国 +49" },
-  { value: "+43", label: "🇦🇹 奥地利 +43" },
-  { value: "+41", label: "🇨🇭 瑞士 +41" },
-  { value: "+852", label: "🇭🇰 中国香港 +852" },
-  { value: "+853", label: "🇲🇴 中国澳门 +853" },
-  { value: "+886", label: "中国台湾 +886" },
-  { value: "+65", label: "🇸🇬 新加坡 +65" },
-  { value: "+81", label: "🇯🇵 日本 +81" },
-  { value: "+82", label: "🇰🇷 韩国 +82" },
-  { value: "+44", label: "🇬🇧 英国 +44" },
-  { value: "+33", label: "🇫🇷 法国 +33" },
-  { value: "+1", label: "🇺🇸 美国 +1" },
-  { value: "+61", label: "🇦🇺 澳大利亚 +61" },
-];
 
 const COUPON_FILTERS = [
   { key: "available", label: "可使用" },

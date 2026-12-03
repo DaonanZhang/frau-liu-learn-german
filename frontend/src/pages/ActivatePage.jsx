@@ -3,23 +3,11 @@ import { useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout.jsx";
 import LegalDocumentModal from "../components/LegalDocumentModal.jsx";
 import { registerUser } from "../api/auth/auth";
-
-const COUNTRY_CODE_OPTIONS = [
-  { value: "+86", label: "🇨🇳 中国 +86" },
-  { value: "+49", label: "🇩🇪 德国 +49" },
-  { value: "+43", label: "🇦🇹 奥地利 +43" },
-  { value: "+41", label: "🇨🇭 瑞士 +41" },
-  { value: "+852", label: "🇭🇰 中国香港 +852" },
-  { value: "+853", label: "🇲🇴 中国澳门 +853" },
-  { value: "+886", label: "中国台湾 +886" },
-  { value: "+65", label: "🇸🇬 新加坡 +65" },
-  { value: "+81", label: "🇯🇵 日本 +81" },
-  { value: "+82", label: "🇰🇷 韩国 +82" },
-  { value: "+44", label: "🇬🇧 英国 +44" },
-  { value: "+33", label: "🇫🇷 法国 +33" },
-  { value: "+1", label: "🇺🇸 美国 +1" },
-  { value: "+61", label: "🇦🇺 澳大利亚 +61" },
-];
+import {
+  COUNTRY_CODE_OPTIONS,
+  getPhoneLengthRule,
+  isValidPhoneLength,
+} from "../utils/phoneCountries.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,14 +23,15 @@ export default function ActivatePage() {
   const [loading, setLoading] = useState(false);
 
   const normalizedEmail = useMemo(() => email.trim().toLowerCase(), [email]);
+  const phoneLengthRule = getPhoneLengthRule(countryCode);
   const canRegister = useMemo(
     () =>
-      phone.trim().length === 11 &&
+      isValidPhoneLength(phone.trim(), countryCode) &&
       EMAIL_PATTERN.test(normalizedEmail) &&
       password.trim().length >= 6 &&
       hasAcceptedLegal &&
       !loading,
-    [phone, normalizedEmail, password, hasAcceptedLegal, loading]
+    [phone, countryCode, normalizedEmail, password, hasAcceptedLegal, loading]
   );
 
   const onRegister = async (e) => {
@@ -103,11 +92,15 @@ export default function ActivatePage() {
               className="auth-input"
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-              placeholder="请输入11位手机号"
+              placeholder={
+                phoneLengthRule.minLength === phoneLengthRule.maxLength
+                  ? `请输入${phoneLengthRule.minLength}位手机号`
+                  : `请输入${phoneLengthRule.minLength}至${phoneLengthRule.maxLength}位手机号`
+              }
               inputMode="numeric"
               autoComplete="tel"
-              maxLength={11}
-              pattern="[0-9]{11}"
+              maxLength={phoneLengthRule.maxLength}
+              pattern={`[0-9]{${phoneLengthRule.minLength},${phoneLengthRule.maxLength}}`}
             />
           </div>
         </label>

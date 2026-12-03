@@ -76,4 +76,11 @@ describe("exam preparation guide API", () => {
   ])("matches %s guides without confusing neighboring levels", (level, guide, expected) => {
     expect(guideMatchesLevel(guide, level)).toBe(expected);
   });
+
+  it("matches Goethe B1 guides without leaking TELC B1 guides", () => {
+    expect(guideMatchesLevel({ badges: ["Goethe B1", "Lesen"] }, "B1", "GOETHE")).toBe(true);
+    expect(guideMatchesLevel({ title: "Goethe B1 Schreiben" }, "b1", "goethe")).toBe(true);
+    expect(guideMatchesLevel({ badges: ["TELC B1"] }, "B1", "GOETHE")).toBe(false);
+    expect(guideMatchesLevel({ badges: ["Goethe B1"] }, "B1", "TELC")).toBe(false);
+  });
 });

@@ -39,14 +39,15 @@ export function setGuideLiked(guideId, liked) {
   });
 }
 
-export function guideMatchesLevel(guide, level) {
+export function guideMatchesLevel(guide, level, examType = "TELC") {
   const normalizedLevel = String(level || "").toUpperCase();
-  if (!normalizedLevel) return false;
+  const normalizedExamType = String(examType || "").toUpperCase();
+  if (!normalizedLevel || !["TELC", "GOETHE"].includes(normalizedExamType)) return false;
 
   const badges = Array.isArray(guide?.badges) ? guide.badges : [];
   const searchableText = [...badges, guide?.title]
     .filter(Boolean)
     .join(" ");
-  const levelPattern = new RegExp(`\\bTELC\\s+${normalizedLevel}\\b`, "i");
+  const levelPattern = new RegExp(`\\b${normalizedExamType}\\s+${normalizedLevel}\\b`, "i");
   return levelPattern.test(searchableText);
 }

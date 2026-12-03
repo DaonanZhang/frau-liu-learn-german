@@ -59,6 +59,17 @@ function renderPage(level = "b1") {
   );
 }
 
+function renderGoethePage() {
+  return render(
+    <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1"]}>
+      <Routes>
+        <Route path="/modules/exam-preparation/:examType/:level" element={<><ExamPreparationModulePage /><LocationProbe /></>} />
+        <Route path="*" element={<LocationProbe />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 function renderLevelSelection() {
   return render(
     <MemoryRouter initialEntries={["/modules/exam-preparation"]}>
@@ -293,10 +304,24 @@ describe("exam preparation mock exam entry", () => {
 });
 
 describe("exam preparation level entry", () => {
-  it("keeps level cards wide on desktop and constrained on mobile", () => {
-    expect(examPreparationModuleCss).toMatch(/\.exam-level-selection__grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*18rem\)\);/);
+  it("does not expose the retired TELC-only development notice", () => {
+    expect(EXAM_PREPARATION_MODULE).not.toHaveProperty("purchaseNotice");
+    renderPage("b1");
+    expect(document.querySelector(".exam-module-hero__notice")).not.toBeInTheDocument();
+  });
+
+  it("separates the Goethe mock-exam badge from its description", () => {
+    expect(examPreparationModuleCss).toMatch(
+      /\.exam-module-mock\.is-coming-soon\s+\.exam-module-card__badge\s*\{[^}]*margin-top:\s*0\.78rem;/,
+    );
+  });
+
+  it("lays out four level cards across desktop, tablet, and mobile widths", () => {
+    expect(examPreparationModuleCss).toMatch(/\.exam-level-selection__grid\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*16rem\)\);/);
+    expect(examPreparationModuleCss).toMatch(/@media\s*\(max-width:\s*1100px\)[^{]*\{\s*\.exam-level-selection__grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*18rem\)\);/);
     expect(examPreparationModuleCss).toMatch(/@media\s*\(min-width:\s*761px\)\s*\{\s*\.exam-level-selection__title\s*\{\s*white-space:\s*nowrap;/);
-    expect(examPreparationModuleCss).toMatch(/@media\s*\(max-width:\s*760px\)\s*\{\s*\.exam-level-selection__grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*15\.5rem\)\);/);
+    expect(examPreparationModuleCss).toMatch(/@media\s*\(max-width:\s*760px\)\s*\{\s*\.exam-level-selection__grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+    expect(examPreparationModuleCss).toMatch(/@media\s*\(max-width:\s*430px\)[^{]*\{[^}]*\.exam-level-selection__grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*18rem\);/s);
   });
 
   beforeEach(() => {
@@ -326,6 +351,23 @@ describe("exam preparation level entry", () => {
     expect(screen.getByRole("link", { name: /TELC B1/ })).toHaveAttribute("href", "/modules/exam-preparation/b1");
     expect(screen.getByRole("link", { name: /TELC B2/ })).toHaveAttribute("href", "/modules/exam-preparation/b2");
     expect(screen.getByRole("link", { name: /TELC C1 HS/ })).toHaveAttribute("href", "/modules/exam-preparation/c1");
+    expect(screen.getByRole("link", { name: /Goethe B1/ })).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1");
+    expect(fetchSavedMockExams).not.toHaveBeenCalled();
+  });
+
+  it("opens Goethe B1 with only its tips entry interactive", () => {
+    renderGoethePage();
+
+    expect(screen.getByRole("heading", { name: "Goethe B1" })).toBeInTheDocument();
+    const skills = screen.getByRole("region", { name: "专项入口列表" });
+    expect(within(skills).getAllByRole("link")).toHaveLength(1);
+    expect(within(skills).getByRole("link", { name: /备考建议/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/tips",
+    );
+    expect(within(skills).getAllByText("即将开放")).toHaveLength(5);
+    expect(within(screen.getByLabelText("笔试模拟考试")).getByText("即将开放")).toBeInTheDocument();
+    expect(within(screen.getByLabelText("笔试模拟考试")).queryByRole("button")).not.toBeInTheDocument();
     expect(fetchSavedMockExams).not.toHaveBeenCalled();
   });
 

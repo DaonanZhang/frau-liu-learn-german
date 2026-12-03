@@ -16,6 +16,7 @@ import ExamPreparationCountMeta from "../components/examPreparation/ExamPreparat
 import { useExamPreparationStatistics } from "../hooks/useExamPreparationStatistics.js";
 import "./ExamPreparationModulePage.css";
 import {
+  examPreparationLevelPath,
   examPreparationModuleName,
   examPreparationPurchasePath,
   examPreparationScope,
@@ -98,11 +99,12 @@ const SKILL_STAT_KEYS = {
   speaking: "SPEAKING",
 };
 
-export default function ExamPreparationModulePage({ level: levelProp } = {}) {
+export default function ExamPreparationModulePage({ level: levelProp, examType: examTypeProp } = {}) {
   const statistics = useExamPreparationStatistics();
-  const { level: routeLevel } = useParams();
+  const { examType: routeExamType, level: routeLevel } = useParams();
   const levelParam = routeLevel || levelProp;
-  const scope = examPreparationScope(levelParam);
+  const scope = examPreparationScope(levelParam, routeExamType || examTypeProp);
+  const isGoethe = scope?.examType === "GOETHE";
   const { user } = useAuth();
   const navigate = useNavigate();
   const hasFullAccess = hasModuleAccess(user, EXAM_PREPARATION_MODULE);
@@ -118,7 +120,7 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
     .sort((left, right) => right.getTime() - left.getTime())[0];
 
   useEffect(() => {
-    if (!scope || !hasFullAccess) return undefined;
+    if (!scope || !hasFullAccess || isGoethe) return undefined;
     let cancelled = false;
     fetchSavedMockExams("active", 1, 3, scope)
       .then((data) => {
@@ -133,7 +135,7 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
         }
       });
     return () => { cancelled = true; };
-  }, [hasFullAccess, scope?.level]);
+  }, [hasFullAccess, isGoethe, scope?.level]);
 
   async function removeInterruptedExam(record) {
     const result = await Swal.fire({
@@ -203,22 +205,28 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
   }
 
   if (!levelParam) {
+    const levelEntries = [
+      examPreparationScope("B1"),
+      examPreparationScope("B2"),
+      examPreparationScope("C1"),
+      examPreparationScope("B1", "GOETHE"),
+    ];
     return (
       <section className="exam-level-selection" aria-labelledby="exam-level-selection-title">
         <h1 id="exam-level-selection-title">选择考试级别</h1>
         <div className="exam-level-selection__grid">
-          {["B1", "B2", "C1"].map((level) => (
+          {levelEntries.map((entryScope) => (
             <Link
-              key={level}
-              className={`exam-level-selection__card exam-level-selection__card--${level.toLowerCase()}`}
-              to={`/modules/exam-preparation/${level.toLowerCase()}`}
+              key={`${entryScope.examType}-${entryScope.level}`}
+              className={`exam-level-selection__card exam-level-selection__card--${entryScope.examType === "GOETHE" ? "goethe-b1" : entryScope.levelPath}`}
+              to={examPreparationLevelPath(entryScope)}
             >
-              <span className="exam-level-selection__title">{examPreparationModuleName(level)}</span>
-              {statistics?.[level] ? (
+              <span className="exam-level-selection__title">{examPreparationModuleName(entryScope)}</span>
+              {entryScope.examType === "TELC" && statistics?.[entryScope.level] ? (
                 <ExamPreparationCountMeta
                   items={[
-                    { value: statistics[level].module_count, label: "个模块" },
-                    { value: statistics[level].exercise_count, label: "道题目" },
+                    { value: statistics[entryScope.level].module_count, label: "个模块" },
+                    { value: statistics[entryScope.level].exercise_count, label: "道题目" },
                   ]}
                 />
               ) : null}
@@ -241,7 +249,7 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
       <section className="exam-module-hero">
         <div className="exam-module-hero__content">
           <h1 className="exam-module-hero__title">
-            {scope.level === "C1" ? examPreparationModuleName(scope) : `备考季 · ${scope.level}`}
+            {isGoethe || scope.level === "C1" ? examPreparationModuleName(scope) : `备考季 · ${scope.level}`}
           </h1>
           <p className="exam-module-hero__copy">
             {EXAM_PREPARATION_MODULE.description}
@@ -252,10 +260,7 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
             <span className="exam-module-hero__tag">听说读写</span>
             <span className="exam-module-hero__tag">错题与收藏</span>
           </div>
-          <p className="exam-module-hero__notice">
-            {EXAM_PREPARATION_MODULE.purchaseNotice}
-          </p>
-          <div className="exam-module-hero__access">
+          {!isGoethe ? <div className="exam-module-hero__access">
             <span>
               {hasFullAccess
                 ? `当前权限有效至：${currentExpiry
@@ -273,15 +278,15 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
             <Link to={examPreparationPurchasePath(scope)}>
               {hasFullAccess ? "延长有效期" : "解锁全部题目"}
             </Link>
-          </div>
+          </div> : null}
         </div>
       </section>
 
-      {String(user?.telephone || "").trim() === "110" ? (
+      {!isGoethe && String(user?.telephone || "").trim() === "110" ? (
         <ExamPreparationContentSearch scope={scope} />
       ) : null}
 
-      <section className={`exam-module-mock${hasFullAccess ? "" : " is-locked"}`} aria-label="笔试模拟考试">
+      <section className={`exam-module-mock${isGoethe ? " is-coming-soon" : hasFullAccess ? "" : " is-locked"}`} aria-label="笔试模拟考试">
         <div className="exam-module-mock__icon" aria-hidden="true">
           <svg viewBox="0 0 48 48" focusable="false">
             <path d="M11 7.5h20a4 4 0 0 1 4 4v12.25" />
@@ -294,18 +299,18 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
         <div className="exam-module-mock__content">
           <h2>笔试模拟</h2>
           <p>按正式考试流程完成一套笔试，检验时间分配和答题情况。</p>
-          <div className="exam-module-mock__actions">
+          {isGoethe ? <span className="exam-module-card__badge">即将开放</span> : <div className="exam-module-mock__actions">
             {hasFullAccess && activeMockExams.length ? (
               <button type="button" onClick={continueLatestMockExam} className="exam-module-mock__button is-secondary">继续考试</button>
             ) : null}
             <button type="button" onClick={openMockExam} className="exam-module-mock__button">
               {hasFullAccess ? "开始新考试" : "🔒 购买以解锁"}
             </button>
-          </div>
+          </div>}
         </div>
       </section>
 
-      {hasFullAccess && activeMockExams.length ? (
+      {!isGoethe && hasFullAccess && activeMockExams.length ? (
         <section className="exam-module-interrupted" aria-label="未完成的模拟考试">
           <div className="exam-module-interrupted__heading"><h2>未完成的模拟考试</h2>{activeMockExamCount > 3 ? <Link to={`/modules/exam-preparation/${scope.examType.toLowerCase()}/${scope.levelPath}/mock-exams`}>查看更多未完成考试</Link> : null}</div>
           <div className="exam-module-interrupted__list">
@@ -325,12 +330,15 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
 
       <section className="exam-module-grid" aria-label="专项入口列表">
         {[...SKILL_CARDS, ...(scope.level === "C1" ? [{ key: "vocabulary", title: "Wortschatz", label: "词汇", description: "", to: "/modules/exam-preparation/c1/wortschatz", cta: "查看词汇", progress: "词汇收藏" }] : [])].map((card) => {
-          const levelStatistics = statistics?.[scope.level];
+          const isAvailable = !isGoethe || card.key === "tips";
+          const levelStatistics = isGoethe ? null : statistics?.[scope.level];
           const skillStatistics = levelStatistics?.skills?.[SKILL_STAT_KEYS[card.key]];
           const cardDescription = scope.level === "C1"
             ? C1_SKILL_CONTENT[card.key]
             : card.descriptionByLevel?.[scope.level] || card.description;
-          const cardHref = card.key === "vocabulary"
+          const cardHref = isGoethe
+            ? card.key === "tips" ? `${examPreparationLevelPath(scope)}/tips` : null
+            : card.key === "vocabulary"
             ? card.to
             : card.key === "sprachbausteine" && scope.level === "C1"
             ? `/modules/exam-preparation/${scope.levelPath}/sprachbausteine/cloze-choice`
@@ -375,7 +383,7 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
                 </p>
               ) : null}
               <div className="exam-module-card__footer">
-                {card.to ? (
+                {isAvailable ? (
                   <span className="exam-module-card__cta">{card.cta || "进入"}</span>
                 ) : (
                   <span className="exam-module-card__badge">即将开放</span>
@@ -384,7 +392,7 @@ export default function ExamPreparationModulePage({ level: levelProp } = {}) {
             </>
           );
 
-          if (card.to) {
+          if (isAvailable) {
             return (
               <Link
                 key={card.key}

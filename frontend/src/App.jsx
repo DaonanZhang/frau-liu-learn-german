@@ -71,13 +71,14 @@ export function examPreparationLevelHomeRoutes() {
     { path: "/modules/exam-preparation/b1", element: <ExamPreparationModulePage level="b1" /> },
     { path: "/modules/exam-preparation/b2", element: <ExamPreparationModulePage level="b2" /> },
     { path: "/modules/exam-preparation/c1", element: <ExamPreparationModulePage level="c1" /> },
+    { path: "/modules/exam-preparation/goethe/b1", element: <ExamPreparationModulePage level="b1" examType="goethe" /> },
     { path: "/modules/exam-preparation/c1/wortschatz", element: <ExamPreparationVocabularyPage /> },
   ];
 }
 
 function ExamPreparationLevelGate({ children }) {
-  const { level } = useParams();
-  if (!examPreparationScope(level)) return <Navigate to="/modules/exam-preparation" replace />;
+  const { examType, level } = useParams();
+  if (!examPreparationScope(level, examType)) return <Navigate to="/modules/exam-preparation" replace />;
   return children;
 }
 
@@ -105,7 +106,7 @@ function InvalidExamPreparationRoute() {
 export function addExamPreparationLevelRoutes(routes) {
   return routes.flatMap((route) => {
     const prefix = "/modules/exam-preparation";
-    if ([`${prefix}/b1`, `${prefix}/b2`, `${prefix}/c1`, `${prefix}/*`].includes(route.path)) {
+    if ([`${prefix}/b1`, `${prefix}/b2`, `${prefix}/c1`, `${prefix}/goethe/b1`, `${prefix}/*`].includes(route.path)) {
       return [route];
     }
     if (!route.path?.startsWith(`${prefix}/`)) return [route];
@@ -154,6 +155,8 @@ const router = createBrowserRouter([
       ...examPreparationLevelHomeRoutes(),
       { path: "/modules/exam-preparation/tips", element: <ExamPreparationTipsPage /> },
       { path: "/modules/exam-preparation/tips/:guideId", element: <ExamPreparationGuideDetailPage /> },
+      { path: "/modules/exam-preparation/:examType/:level/tips", element: <ExamPreparationTipsPage /> },
+      { path: "/modules/exam-preparation/:examType/:level/tips/:guideId", element: <ExamPreparationGuideDetailPage /> },
       { path: "/modules/exam-preparation/:examType/:level/mock-exam", element: <MockExamPage /> },
       { path: "/modules/exam-preparation/:examType/:level/mock-exams", element: <MockExamRecordsPage /> },
       { path: "/modules/exam-preparation/hoeren", element: <ExamPreparationListeningPage /> },

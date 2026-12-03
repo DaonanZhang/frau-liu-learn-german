@@ -32,6 +32,11 @@ describe("exam preparation route migration", () => {
     expect(route?.element.type).toBe(ExamPreparationVocabularyPage);
   });
 
+  it("registers Goethe B1 as a peer level-home route", () => {
+    const route = examPreparationLevelHomeRoutes().find(({ path }) => path === "/modules/exam-preparation/goethe/b1");
+    expect(route).toBeDefined();
+  });
+
   it("registers a level-aware guide detail route", () => {
     const appSource = readFileSync(resolve("src/App.jsx"), "utf8");
 
@@ -72,9 +77,25 @@ describe("exam preparation route migration", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { name: "选择考试级别" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /B1/ })).toHaveAttribute("href", "/modules/exam-preparation/b1");
+    expect(screen.getByRole("link", { name: /TELC B1/ })).toHaveAttribute("href", "/modules/exam-preparation/b1");
     expect(screen.getByRole("link", { name: /B2/ })).toHaveAttribute("href", "/modules/exam-preparation/b2");
     expect(screen.getByRole("link", { name: /C1/ })).toHaveAttribute("href", "/modules/exam-preparation/c1");
+    expect(screen.getByRole("link", { name: /Goethe B1/ })).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1");
+  });
+
+  it("renders the Goethe B1 home from its actual route config", () => {
+    const routes = addExamPreparationLevelRoutes(examPreparationLevelHomeRoutes());
+    render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1"]}>
+        <Routes>{routes.map((route) => <Route key={route.path} path={route.path} element={route.element} />)}</Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Goethe B1" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /备考建议/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/tips",
+    );
   });
 
   it("renders tips with the level context and matching back link", () => {

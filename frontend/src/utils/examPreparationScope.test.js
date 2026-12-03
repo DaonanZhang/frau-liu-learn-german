@@ -16,6 +16,12 @@ describe("examPreparationScope", () => {
     expect(examPreparationScope(level)).toEqual(expected);
   });
 
+  it("supports Goethe B1 without accepting unsupported Goethe levels", () => {
+    expect(examPreparationScope("b1", "goethe"))
+      .toEqual({ examType: "GOETHE", level: "B1", levelPath: "b1" });
+    expect(examPreparationScope("b2", "goethe")).toBeNull();
+  });
+
   it.each([undefined, "", "b3", "telc/b1"])("rejects invalid level %s", (level) => {
     expect(examPreparationScope(level)).toBeNull();
   });

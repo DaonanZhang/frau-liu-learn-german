@@ -15,7 +15,7 @@ import ExamPreparationGuideDetailPage from "./ExamPreparationGuideDetailPage.jsx
 vi.mock("../api/exam_preparation/guides.js", () => ({
   fetchGuideDetail: vi.fn(),
   fetchGuides: vi.fn(),
-  guideMatchesLevel: vi.fn((item, level) => new RegExp(`\\bTELC\\s+${level}\\b`, "i").test(
+  guideMatchesLevel: vi.fn((item, level, examType = "TELC") => new RegExp(`\\b${examType}\\s+${level}\\b`, "i").test(
     [...(item?.badges || []), item?.title].filter(Boolean).join(" "),
   )),
   setGuideLiked: vi.fn(),
@@ -43,12 +43,17 @@ const guide = {
   published_at: "2026-10-29T08:30:00Z",
 };
 
-function renderPage(level = "b1", guideId = "3") {
+function renderPage(level = "b1", guideId = "3", examType = "") {
+  const prefix = examType ? `${examType}/` : "";
   return render(
-    <MemoryRouter initialEntries={[`/modules/exam-preparation/${level}/tips/${guideId}`]}>
+    <MemoryRouter initialEntries={[`/modules/exam-preparation/${prefix}${level}/tips/${guideId}`]}>
       <Routes>
         <Route
           path="/modules/exam-preparation/:level/tips/:guideId"
+          element={<ExamPreparationGuideDetailPage />}
+        />
+        <Route
+          path="/modules/exam-preparation/:examType/:level/tips/:guideId"
           element={<ExamPreparationGuideDetailPage />}
         />
       </Routes>
@@ -103,6 +108,30 @@ describe("ExamPreparationGuideDetailPage", () => {
     );
     expect(within(section).queryByText("Same guide")).not.toBeInTheDocument();
     expect(within(section).queryByText("TELC B2 Lesen")).not.toBeInTheDocument();
+  });
+
+  it("keeps Goethe related and back links inside the Goethe B1 guide route", async () => {
+    const goetheGuide = { ...guide, id: 11, title: "Goethe B1 Lesen", badges: ["Goethe B1"] };
+    fetchGuideDetail.mockResolvedValue(goetheGuide);
+    fetchGuides.mockResolvedValue({
+      results: [
+        goetheGuide,
+        { ...goetheGuide, id: 12, title: "Goethe B1 Hören" },
+        { ...guide, id: 13, title: "TELC B1 Hören", badges: ["TELC B1"] },
+      ],
+    });
+
+    renderPage("b1", "11", "goethe");
+
+    expect(await screen.findByRole("link", { name: "← 返回 Goethe B1 攻略" })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/tips",
+    );
+    expect(screen.getByRole("link", { name: "Goethe B1 Hören" })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/tips/12",
+    );
+    expect(screen.queryByText("TELC B1 Hören")).not.toBeInTheDocument();
   });
 
   it("returns to the top when opening another guide", async () => {

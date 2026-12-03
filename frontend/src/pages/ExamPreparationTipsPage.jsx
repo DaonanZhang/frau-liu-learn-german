@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 import { fetchGuides, guideMatchesLevel } from "../api/exam_preparation/guides.js";
-import { examPreparationModuleName, examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationModuleName, examPreparationScope } from "../utils/examPreparationScope.js";
 import "./ExamPreparationModulePage.css";
 import "./ExamPreparationTipsPage.css";
 
@@ -17,14 +17,14 @@ function formatPublishedDate(value) {
   }).format(date);
 }
 
-function GuideCard({ guide, levelPath }) {
+function GuideCard({ guide, tipsPath }) {
   const author = guide.author || "Frau Liu";
   const badges = Array.isArray(guide.badges) ? guide.badges.filter(Boolean) : [];
   const publishedDate = formatPublishedDate(guide.published_at);
 
   return (
     <article className="exam-guide-card">
-      <Link className="exam-guide-card__link" to={`/modules/exam-preparation/${levelPath}/tips/${guide.id}`}>
+      <Link className="exam-guide-card__link" to={`${tipsPath}/${guide.id}`}>
         <div className="exam-guide-card__byline">
           <img className="exam-guide-card__site-icon" src="/images/icon.jpeg" alt={`${author} 网站图标`} />
           <span>{author}</span>
@@ -62,8 +62,8 @@ function GuideCard({ guide, levelPath }) {
 }
 
 export default function ExamPreparationTipsPage() {
-  const { level } = useParams();
-  const scope = examPreparationScope(level);
+  const { examType, level } = useParams();
+  const scope = examPreparationScope(level, examType);
   const scopeLevel = scope?.level;
   const [guides, setGuides] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,16 +94,18 @@ export default function ExamPreparationTipsPage() {
   }, [scopeLevel, reloadKey]);
 
   const visibleGuides = useMemo(
-    () => (scopeLevel ? guides.filter((guide) => guideMatchesLevel(guide, scopeLevel)) : []),
-    [guides, scopeLevel],
+    () => (scopeLevel ? guides.filter((guide) => guideMatchesLevel(guide, scopeLevel, scope.examType)) : []),
+    [guides, scope?.examType, scopeLevel],
   );
 
   if (!scope) return <Navigate to="/modules/exam-preparation" replace />;
   const moduleName = examPreparationModuleName(scope);
+  const levelPath = examPreparationLevelPath(scope);
+  const tipsPath = `${levelPath}/tips`;
 
   return (
     <div className="exam-module-page exam-guide-list-page">
-      <Link className="exam-module-page__back" to={`/modules/exam-preparation/${scope.levelPath}`}>
+      <Link className="exam-module-page__back" to={levelPath}>
         ← 返回 {moduleName}
       </Link>
       <section className="exam-module-hero">
@@ -126,7 +128,7 @@ export default function ExamPreparationTipsPage() {
       {!loading && !errorText && visibleGuides.length ? (
         <section className="exam-guide-grid" aria-label={`${moduleName} 攻略`}>
           {visibleGuides.map((guide) => (
-            <GuideCard key={guide.id} guide={guide} levelPath={scope.levelPath} />
+            <GuideCard key={guide.id} guide={guide} tipsPath={tipsPath} />
           ))}
         </section>
       ) : null}

@@ -8,13 +8,13 @@ import {
   setGuideLiked,
 } from "../api/exam_preparation/guides.js";
 import GuideMarkdown from "../components/examPreparation/GuideMarkdown.jsx";
-import { examPreparationModuleName, examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationModuleName, examPreparationScope } from "../utils/examPreparationScope.js";
 import "./ExamPreparationModulePage.css";
 import "./ExamPreparationGuideDetailPage.css";
 
 export default function ExamPreparationGuideDetailPage() {
-  const { level, guideId } = useParams();
-  const scope = examPreparationScope(level);
+  const { examType, level, guideId } = useParams();
+  const scope = examPreparationScope(level, examType);
   const scopeLevel = scope?.level;
   const [guide, setGuide] = useState(null);
   const [guides, setGuides] = useState([]);
@@ -56,7 +56,7 @@ export default function ExamPreparationGuideDetailPage() {
         setErrorText("");
         const detail = await fetchGuideDetail(guideId);
         if (cancelled) return;
-        if (!detail || !guideMatchesLevel(detail, scopeLevel)) {
+        if (!detail || !guideMatchesLevel(detail, scopeLevel, scope.examType)) {
           setErrorText("没有找到这篇攻略。");
           return;
         }
@@ -72,7 +72,7 @@ export default function ExamPreparationGuideDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [guideId, scopeLevel]);
+  }, [guideId, scope?.examType, scopeLevel]);
 
   useEffect(() => () => {
     if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
@@ -80,10 +80,10 @@ export default function ExamPreparationGuideDetailPage() {
 
   if (!scope) return <Navigate to="/modules/exam-preparation" replace />;
 
-  const tipsPath = `/modules/exam-preparation/${scope.levelPath}/tips`;
+  const tipsPath = `${examPreparationLevelPath(scope)}/tips`;
   const moduleName = examPreparationModuleName(scope);
   const relatedGuides = guide
-    ? guides.filter((item) => String(item.id) !== String(guide.id) && guideMatchesLevel(item, scopeLevel))
+    ? guides.filter((item) => String(item.id) !== String(guide.id) && guideMatchesLevel(item, scopeLevel, scope.examType))
     : [];
 
   async function toggleLike() {

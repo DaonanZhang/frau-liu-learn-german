@@ -1,21 +1,35 @@
 const EXAM_TYPE = "TELC";
+const GOETHE_EXAM_TYPE = "GOETHE";
 const TELC_C1_HS_MODULE_NAME = "TELC C1 HS";
 
-export function examPreparationScope(levelParam) {
+export function examPreparationScope(levelParam, examTypeParam = EXAM_TYPE) {
   const level = String(levelParam || "").toUpperCase();
-  if (!["B1", "B2", "C1"].includes(level)) return null;
-  return { examType: EXAM_TYPE, level, levelPath: level.toLowerCase() };
+  const examType = String(examTypeParam || EXAM_TYPE).toUpperCase();
+  if (examType === GOETHE_EXAM_TYPE) {
+    return level === "B1" ? { examType, level, levelPath: "b1" } : null;
+  }
+  if (examType !== EXAM_TYPE || !["B1", "B2", "C1"].includes(level)) return null;
+  return { examType, level, levelPath: level.toLowerCase() };
 }
 
 export function examPreparationModuleName(scopeOrLevel) {
-  const level = typeof scopeOrLevel === "object" ? scopeOrLevel?.level : scopeOrLevel;
-  const scope = examPreparationScope(level);
+  const scope = typeof scopeOrLevel === "object"
+    ? examPreparationScope(scopeOrLevel?.level, scopeOrLevel?.examType)
+    : examPreparationScope(scopeOrLevel);
   if (!scope) return "";
+  if (scope.examType === GOETHE_EXAM_TYPE) return "Goethe B1";
   return scope.level === "C1" ? TELC_C1_HS_MODULE_NAME : `${scope.examType} ${scope.level}`;
 }
 
+export function examPreparationLevelPath(scope) {
+  const normalized = examPreparationScope(scope?.level, scope?.examType);
+  if (!normalized) return "/modules/exam-preparation";
+  const examTypePath = normalized.examType === GOETHE_EXAM_TYPE ? "goethe/" : "";
+  return `/modules/exam-preparation/${examTypePath}${normalized.levelPath}`;
+}
+
 export function examPreparationScopeQuery(scope) {
-  const normalized = examPreparationScope(scope?.level);
+  const normalized = examPreparationScope(scope?.level, scope?.examType);
   if (!normalized || scope?.examType !== EXAM_TYPE) return null;
   return `exam_type=${normalized.examType}&level=${normalized.level}`;
 }

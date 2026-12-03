@@ -22,11 +22,13 @@ const b1Guide = {
   published_at: "2026-10-29T08:30:00Z",
 };
 
-function renderPage(level = "b1") {
+function renderPage(level = "b1", examType = "") {
+  const prefix = examType ? `${examType}/` : "";
   return render(
-    <MemoryRouter initialEntries={[`/modules/exam-preparation/${level}/tips`]}>
+    <MemoryRouter initialEntries={[`/modules/exam-preparation/${prefix}${level}/tips`]}>
       <Routes>
         <Route path="/modules/exam-preparation/:level/tips" element={<ExamPreparationTipsPage />} />
+        <Route path="/modules/exam-preparation/:examType/:level/tips" element={<ExamPreparationTipsPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -82,6 +84,26 @@ describe("ExamPreparationTipsPage", () => {
     renderPage("c1");
 
     expect(await screen.findByText("还没有发布攻略")).toBeInTheDocument();
+  });
+
+  it("shows only Goethe B1 guides and keeps their detail links in the Goethe route", async () => {
+    fetchGuides.mockResolvedValue({
+      results: [
+        b1Guide,
+        { ...b1Guide, id: 11, title: "Goethe B1 Lesen", badges: ["Goethe B1", "Lesen"] },
+      ],
+      count: 2,
+    });
+
+    renderPage("b1", "goethe");
+
+    const link = await screen.findByRole("link", { name: /Goethe B1 Lesen/ });
+    expect(link).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/tips/11");
+    expect(screen.queryByText("Telc B1 Lesen Teil 3")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "← 返回 Goethe B1" })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1",
+    );
   });
 
   it("keeps a guide usable when optional presentation fields are absent", async () => {

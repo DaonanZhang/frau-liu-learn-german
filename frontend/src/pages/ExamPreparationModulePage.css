@@ -54,6 +54,7 @@
 .exam-level-selection__card {
   position: relative;
   display: flex;
+  align-items: center;
   aspect-ratio: 1.05 / 1;
   flex-direction: column;
   justify-content: space-between;
@@ -62,6 +63,7 @@
   border: 1px solid rgba(57, 102, 88, 0.2);
   border-radius: clamp(1.05rem, 2.5vw, 1.45rem);
   color: #21483d;
+  text-align: center;
   text-decoration: none;
   box-shadow: 0 14px 30px rgba(39, 77, 66, 0.1);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;

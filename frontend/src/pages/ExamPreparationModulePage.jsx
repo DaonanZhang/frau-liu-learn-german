@@ -329,7 +329,7 @@ export default function ExamPreparationModulePage({ level: levelProp, examType: 
       ) : null}
 
       <section className="exam-module-grid" aria-label="专项入口列表">
-        {[...SKILL_CARDS, ...(scope.level === "C1" ? [{ key: "vocabulary", title: "Wortschatz", label: "词汇", description: "", to: "/modules/exam-preparation/c1/wortschatz", cta: "查看词汇", progress: "词汇收藏" }] : [])].map((card) => {
+        {[...SKILL_CARDS.filter((card) => !isGoethe || card.key !== "sprachbausteine"), ...(scope.level === "C1" ? [{ key: "vocabulary", title: "Wortschatz", label: "词汇", description: "", to: "/modules/exam-preparation/c1/wortschatz", cta: "查看词汇", progress: "词汇收藏" }] : [])].map((card) => {
           const isAvailable = !isGoethe || card.key === "tips";
           const levelStatistics = isGoethe ? null : statistics?.[scope.level];
           const skillStatistics = levelStatistics?.skills?.[SKILL_STAT_KEYS[card.key]];

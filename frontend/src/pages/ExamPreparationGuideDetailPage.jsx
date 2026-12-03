@@ -8,6 +8,7 @@ import {
   setGuideLiked,
 } from "../api/exam_preparation/guides.js";
 import GuideMarkdown from "../components/examPreparation/GuideMarkdown.jsx";
+import GuideVideoPlayer from "../components/examPreparation/GuideVideoPlayer.jsx";
 import { examPreparationLevelPath, examPreparationModuleName, examPreparationScope } from "../utils/examPreparationScope.js";
 import "./ExamPreparationModulePage.css";
 import "./ExamPreparationGuideDetailPage.css";
@@ -138,6 +139,8 @@ export default function ExamPreparationGuideDetailPage() {
             {guide.cover_url ? <img className="exam-guide-detail__cover" src={guide.cover_url} alt={`${guide.title} 封面`} /> : null}
             {guide.summary ? <p className="exam-guide-detail__summary">{guide.summary}</p> : null}
           </header>
+
+          <GuideVideoPlayer guide={guide} />
 
           <div className="exam-guide-markdown">
             <GuideMarkdown>{guide.body_markdown}</GuideMarkdown>

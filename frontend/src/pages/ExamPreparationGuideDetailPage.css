@@ -87,6 +87,19 @@
   line-height: 1.8;
 }
 
+.exam-guide-video {
+  padding: 1.25rem clamp(1rem, 5vw, 3rem) 0;
+}
+
+.exam-guide-video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: clamp(0.7rem, 2vw, 1rem);
+  background: #111111;
+}
+
 .exam-guide-markdown {
   padding: clamp(1.25rem, 5vw, 3rem);
   color: #34443f;

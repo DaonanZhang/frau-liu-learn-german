@@ -355,6 +355,15 @@ describe("exam preparation level entry", () => {
     expect(fetchSavedMockExams).not.toHaveBeenCalled();
   });
 
+  it("centers the content in every exam level card", () => {
+    renderLevelSelection();
+
+    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(examPreparationModuleCss).toMatch(
+      /\.exam-level-selection__card\s*\{[^}]*align-items:\s*center;[^}]*text-align:\s*center;/,
+    );
+  });
+
   it("opens Goethe B1 with only its tips entry interactive", () => {
     renderGoethePage();
 
@@ -365,7 +374,8 @@ describe("exam preparation level entry", () => {
       "href",
       "/modules/exam-preparation/goethe/b1/tips",
     );
-    expect(within(skills).getAllByText("即将开放")).toHaveLength(5);
+    expect(within(skills).queryByText("Sprachbausteine")).not.toBeInTheDocument();
+    expect(within(skills).getAllByText("即将开放")).toHaveLength(4);
     expect(within(screen.getByLabelText("笔试模拟考试")).getByText("即将开放")).toBeInTheDocument();
     expect(within(screen.getByLabelText("笔试模拟考试")).queryByRole("button")).not.toBeInTheDocument();
     expect(fetchSavedMockExams).not.toHaveBeenCalled();

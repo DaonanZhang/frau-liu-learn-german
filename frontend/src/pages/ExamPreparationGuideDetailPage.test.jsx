@@ -91,6 +91,36 @@ describe("ExamPreparationGuideDetailPage", () => {
     expect(screen.getByLabelText("6 个赞")).toBeInTheDocument();
   });
 
+  it.each([
+    {
+      level: "b2",
+      title: "TELC B2 Sprechen",
+      badges: ["TELC B2", "Sprechen"],
+      bvid: "BV1amsg67E5w",
+    },
+    {
+      level: "c1",
+      title: "TELC C1 HS Sprechen",
+      badges: ["TELC C1 HS", "Sprechen"],
+      bvid: "BV18Dsg6LEeR",
+    },
+  ])("embeds the $title Bilibili player", async ({ level, title, badges, bvid }) => {
+    fetchGuideDetail.mockResolvedValue({ ...guide, title, badges });
+
+    renderPage(level);
+
+    const player = await screen.findByTitle(`${title} 视频`);
+    expect(player).toHaveAttribute("src", expect.stringContaining(`bvid=${bvid}`));
+    expect(player).toHaveAttribute("allowFullScreen");
+  });
+
+  it("does not embed a player in other guides", async () => {
+    renderPage();
+
+    await screen.findByRole("heading", { name: guide.title, level: 1 });
+    expect(screen.queryByTitle(/视频$/)).not.toBeInTheDocument();
+  });
+
   it("shows only other guides in the current level with links under the current level path", async () => {
     fetchGuides.mockResolvedValue({
       results: [

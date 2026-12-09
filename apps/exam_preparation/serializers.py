@@ -148,7 +148,11 @@ class ExamPreparationGuideSerializer(serializers.ModelSerializer):
         return guide.user_likes.filter(user=user).exists()
 
 
-class ListeningExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class CompletionAwareExerciseSerializerMixin(serializers.Serializer):
+    is_completed = serializers.BooleanField(read_only=True, default=False)
+
+
+class ListeningExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -160,6 +164,7 @@ class ListeningExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "listening_type",
             "audio_file_identifier",
@@ -270,7 +275,7 @@ class ListeningExerciseDetailSerializer(serializers.ModelSerializer):
         return exercise.script if answered_count == question_count else ""
 
 
-class ReadingTitleMatchingExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class ReadingTitleMatchingExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -282,6 +287,7 @@ class ReadingTitleMatchingExerciseSerializer(TrialAwareExerciseSerializerMixin, 
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "instruction",
             "created_at",
@@ -340,7 +346,7 @@ class ReadingTitleMatchingExerciseDetailSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class ReadingUnderstandingExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class ReadingUnderstandingExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -352,6 +358,7 @@ class ReadingUnderstandingExerciseSerializer(TrialAwareExerciseSerializerMixin, 
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "text_markdown",
             "created_at",
@@ -425,7 +432,7 @@ class ReadingUnderstandingExerciseDetailSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class ReadingAdMatchingExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class ReadingAdMatchingExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -437,6 +444,7 @@ class ReadingAdMatchingExerciseSerializer(TrialAwareExerciseSerializerMixin, ser
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "instruction",
             "created_at",
@@ -517,7 +525,7 @@ class ReadingAdMatchingExerciseDetailSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class ClozeChoiceExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class ClozeChoiceExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -529,6 +537,7 @@ class ClozeChoiceExerciseSerializer(TrialAwareExerciseSerializerMixin, serialize
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "content_with_placeholders",
             "original_source_text",
@@ -604,7 +613,7 @@ class ClozeChoiceExerciseDetailSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class ClozeMatchingExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class ClozeMatchingExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -616,6 +625,7 @@ class ClozeMatchingExerciseSerializer(TrialAwareExerciseSerializerMixin, seriali
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "content_with_placeholders",
             "original_source_text",
@@ -691,7 +701,7 @@ class ClozeMatchingExerciseDetailSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class WritingExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class WritingExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -703,6 +713,7 @@ class WritingExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.M
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "request_text",
             "time_limit_minutes",
@@ -824,7 +835,7 @@ class ExamVocabularyCardSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class SpeakingTeilExerciseSerializer(TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
+class SpeakingTeilExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
@@ -900,6 +911,7 @@ class SpeakingTeilExerciseSerializer(TrialAwareExerciseSerializerMixin, serializ
             "id",
             "is_locked",
             "show_free_trial_badge",
+            "is_completed",
             "exercise_base",
             "instruction",
             "task",

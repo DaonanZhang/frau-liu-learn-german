@@ -169,6 +169,19 @@
   box-shadow: 0 0.4rem 0.9rem rgba(21, 128, 61, 0.18);
 }
 
+.writing-entry-card__completed-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9rem;
+  padding: 0.32rem 0.68rem;
+  border: 1px solid rgba(21, 128, 61, 0.2);
+  border-radius: 999px;
+  background: #eaf7ef;
+  color: #287044;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 .writing-entry-card__focus {
   color: #6c7b8c;
   font-size: 0.8rem;
@@ -239,6 +252,13 @@
 .writing-entry-card--locked .writing-entry-card__cta {
   background: #717780;
   box-shadow: none;
+}
+
+.writing-entry-card--completed {
+  border-color: rgba(94, 117, 146, 0.38);
+  background:
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.62), transparent 28%),
+    linear-gradient(180deg, #e8eef6, #f5f7fa);
 }
 
 .writing-state {

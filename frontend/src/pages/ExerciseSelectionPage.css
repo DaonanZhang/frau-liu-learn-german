@@ -178,6 +178,12 @@
   box-shadow: 0 0.4rem 0.9rem rgba(21, 128, 61, 0.18);
 }
 
+.exercise-selection-card__badge--completed {
+  border: 1px solid rgba(21, 128, 61, 0.2);
+  background: #eaf7ef;
+  color: #287044;
+}
+
 .exercise-selection-card__title {
   margin: 0;
   color: #2d2925;
@@ -222,6 +228,13 @@
 .exercise-selection-card--locked .exercise-selection-card__cta {
   background: #717780;
   box-shadow: none;
+}
+
+.exercise-selection-card--completed {
+  border-color: rgba(94, 117, 146, 0.38);
+  background:
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.62), transparent 28%),
+    linear-gradient(180deg, #e8eef6, #f5f7fa);
 }
 
 .exercise-selection-state {

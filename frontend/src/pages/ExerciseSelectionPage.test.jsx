@@ -9,6 +9,44 @@ vi.mock("../api/auth/useAuth.js", () => ({
 }));
 
 describe("ExerciseSelectionPage", () => {
+  it("sorts completed exercises behind unfinished exercises and marks their cards", async () => {
+    const results = [
+      { id: 1, is_completed: true, exercise_base: { title: "Done" } },
+      { id: 2, is_completed: false, exercise_base: { title: "Next" } },
+      { id: 3, is_completed: true, exercise_base: { title: "Also done" } },
+    ];
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/b1/lesen/understanding"]}>
+        <Routes>
+          <Route
+            path="/modules/exam-preparation/:level/lesen/understanding"
+            element={(
+              <ExerciseSelectionPage
+                backTo="/modules/exam-preparation/b1/lesen"
+                backLabel="Zurück"
+                eyebrow="Lesen"
+                title="Teil 2"
+                description="Beschreibung"
+                fetchExercises={vi.fn().mockResolvedValue({ results })}
+                buildExerciseHref={(exercise) => `/exercise/${exercise.id}`}
+              />
+            )}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("heading", { name: "Next" });
+    const cards = [...container.querySelectorAll(".exercise-selection-card")];
+    expect(cards.map((card) => card.querySelector("h2")?.textContent)).toEqual(["Next", "Done", "Also done"]);
+    expect(cards[0]).not.toHaveClass("exercise-selection-card--completed");
+    expect(cards[1]).toHaveClass("exercise-selection-card--completed");
+    expect(cards[2]).toHaveClass("exercise-selection-card--completed");
+    expect(cards[1]).toHaveTextContent("已完成");
+    expect(cards[2]).toHaveTextContent("已完成");
+  });
+
   it.each([
     ["试用", [false, false, true, true, true, false], ["1", "2", "6", "3", "4", "5"]],
     ["已解锁", [false, false, false, false, false, false], ["1", "2", "3", "4", "5", "6"]],

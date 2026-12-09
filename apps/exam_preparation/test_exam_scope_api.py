@@ -4,8 +4,10 @@ from rest_framework.test import APITestCase
 
 from apps.exam_preparation.models import (
     ClozeChoiceExercise, ClozeMatchingExercise, ExerciseBase, ListeningExercise,
+    ListeningQuestion,
     ReadingAdMatchingExercise, ReadingTitleMatchingExercise,
-    ReadingUnderstandingExercise, SpeakingTeilExercise, WritingExercise,
+    ReadingUnderstandingExercise, SpeakingTeilExercise, UserListeningQuestionState,
+    UserWritingExerciseState, WritingExercise,
 )
 
 
@@ -77,6 +79,8 @@ class ExerciseScopeApiTests(APITestCase):
                 else:
                     self.assertEqual([row["id"] for row in default.data], [expected_b1])
                     self.assertEqual([row["id"] for row in b2.data], [expected_b2])
+                self.assertTrue(all("is_completed" in row for row in default.data))
+                self.assertTrue(all(row["is_completed"] is False for row in default.data))
                 self.assertEqual(invalid.status_code, 400)
 
     def test_detail_respects_explicit_exam_scope(self):
@@ -87,6 +91,38 @@ class ExerciseScopeApiTests(APITestCase):
         self.assertEqual(matching.status_code, 200)
         self.assertEqual(matching.data["id"], self.ids["exam-prep-listening-exercises-list"]["B2"])
         self.assertEqual(conflicting.status_code, 404)
+
+    def test_list_exposes_completion_from_checked_user_state(self):
+        listening_id = self.ids["exam-prep-listening-exercises-list"]["B1"]
+        listening = ListeningExercise.objects.get(pk=listening_id)
+        question = ListeningQuestion.objects.create(
+            listening_exercise=listening,
+            question_number=1,
+            question_key="q1",
+            question_type="true_false",
+            question_text="Frage",
+            correct_answer="true",
+        )
+        UserListeningQuestionState.objects.create(user=self.user, question=question, is_correct=True)
+
+        writing_id = self.ids["exam-prep-writing-exercises-list"]["B1"]
+        writing = WritingExercise.objects.get(pk=writing_id)
+        UserWritingExerciseState.objects.create(
+            user=self.user,
+            exercise=writing,
+            answer_payload={"is_checked": True},
+        )
+
+        listening_response = self.client.get(reverse("exam-prep-listening-exercises-list"))
+        writing_response = self.client.get(reverse("exam-prep-writing-exercises-list"))
+        unfinished_writing_response = self.client.get(
+            reverse("exam-prep-writing-exercises-list"),
+            {"level": "B2"},
+        )
+
+        self.assertTrue(listening_response.data[0]["is_completed"])
+        self.assertTrue(writing_response.data[0]["is_completed"])
+        self.assertFalse(unfinished_writing_response.data[0]["is_completed"])
 
     def test_free_trial_allowance_and_permission_are_independent_per_level(self):
         for level in ("B1", "B2"):

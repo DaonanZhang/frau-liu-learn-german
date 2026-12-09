@@ -29,7 +29,9 @@ export default function ExamPreparationWritingPage() {
         const data = await fetchWritingExercises(scope);
         if (!aborted) {
           const results = Array.isArray(data?.results) ? data.results : [];
-          setExercises(results);
+          setExercises([...results].sort(
+            (left, right) => Number(Boolean(left?.is_completed)) - Number(Boolean(right?.is_completed)),
+          ));
           setExerciseCount(Number.isFinite(data?.count) ? data.count : results.length);
         }
       } catch (error) {
@@ -80,6 +82,7 @@ export default function ExamPreparationWritingPage() {
             const timeLimit = exercise?.time_limit_minutes ? `${exercise.time_limit_minutes} 分钟` : isTelcC1Writing(exercise) ? "70 分钟" : "不限时";
             const wordsLimit = writingWordLimitLabel(exercise);
             const isLocked = Boolean(exercise?.is_locked);
+            const isCompleted = Boolean(exercise?.is_completed);
             const showFreeTrialBadge = Boolean(exercise?.show_free_trial_badge);
 
             const cardContent = (
@@ -93,6 +96,7 @@ export default function ExamPreparationWritingPage() {
                           免费试用
                         </span>
                       ) : null}
+                      {isCompleted ? <span className="writing-entry-card__completed-badge">已完成</span> : null}
                     </div>
                     <span className="writing-entry-card__focus">书面表达</span>
                   </div>
@@ -122,7 +126,7 @@ export default function ExamPreparationWritingPage() {
               <button
                 key={exercise.id || index}
                 type="button"
-                className="writing-entry-card writing-entry-card--locked"
+                className={["writing-entry-card", "writing-entry-card--locked", isCompleted ? "writing-entry-card--completed" : ""].filter(Boolean).join(" ")}
                 onClick={() => showExamPreparationPurchasePrompt(navigate, user, scope)}
               >
                 {cardContent}
@@ -131,7 +135,7 @@ export default function ExamPreparationWritingPage() {
               <Link
                 key={exercise.id || index}
                 to={`/modules/exam-preparation/${scope.levelPath}/schreiben/${exercise.id}`}
-                className="writing-entry-card"
+                className={["writing-entry-card", isCompleted ? "writing-entry-card--completed" : ""].filter(Boolean).join(" ")}
               >
                 {cardContent}
               </Link>

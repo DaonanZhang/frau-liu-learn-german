@@ -18,6 +18,29 @@ vi.mock("../api/auth/useAuth.js", () => ({
 }));
 
 describe("ExamPreparationWritingPage", () => {
+  it("sorts completed writing exercises last and marks their cards", async () => {
+    fetchWritingExercises.mockResolvedValue({
+      results: [
+        { id: 1, is_completed: true, exercise_base: { title: "Done" } },
+        { id: 2, is_completed: false, exercise_base: { title: "Next" } },
+      ],
+    });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/b1/schreiben"]}>
+        <Routes>
+          <Route path="/modules/exam-preparation/:level/schreiben" element={<ExamPreparationWritingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("heading", { name: "Next" });
+    const cards = [...container.querySelectorAll(".writing-entry-card")];
+    expect(cards.map((card) => card.querySelector("h2")?.textContent)).toEqual(["Next", "Done"]);
+    expect(cards[1]).toHaveClass("writing-entry-card--completed");
+    expect(cards[1]).toHaveTextContent("已完成");
+  });
+
   it("uses the imported title and no article preview for TELC B2", () => {
     expect(writingCardContent({
       exercise_base: { title: "Hotelzimmer reklamieren", exam_type: "TELC", level: "B2" },

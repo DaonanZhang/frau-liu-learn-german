@@ -47,6 +47,8 @@ export default function ExerciseSelectionPage({
               const shouldSortByExternalId = typeof sortByExternalId === "function"
                 ? sortByExternalId(scope)
                 : sortByExternalId;
+              const completionOrder = Number(Boolean(left?.is_completed)) - Number(Boolean(right?.is_completed));
+              if (completionOrder !== 0) return completionOrder;
               const lockOrder = Number(Boolean(left?.is_locked)) - Number(Boolean(right?.is_locked));
               if (lockOrder !== 0) return lockOrder;
               if (shouldSortByExternalId) {
@@ -111,6 +113,7 @@ export default function ExerciseSelectionPage({
             const isRealExam = Boolean(exercise?.exercise_base?.is_real_exam);
             const examType = exercise?.exercise_base?.exam_type?.trim();
             const isLocked = Boolean(exercise?.is_locked);
+            const isCompleted = Boolean(exercise?.is_completed);
             const showFreeTrialBadge = Boolean(exercise?.show_free_trial_badge);
 
             const cardContent = (
@@ -139,6 +142,11 @@ export default function ExerciseSelectionPage({
                           免费试用
                         </span>
                       ) : null}
+                      {isCompleted ? (
+                        <span className="exercise-selection-card__badge exercise-selection-card__badge--completed">
+                          已完成
+                        </span>
+                      ) : null}
                     </div>
                     <span className="exercise-selection-card__index">#{index + 1}</span>
                   </div>
@@ -162,7 +170,7 @@ export default function ExerciseSelectionPage({
               <button
                 key={exercise.id || index}
                 type="button"
-                className="exercise-selection-card exercise-selection-card--locked"
+                className={["exercise-selection-card", "exercise-selection-card--locked", isCompleted ? "exercise-selection-card--completed" : ""].filter(Boolean).join(" ")}
                 onClick={() => showExamPreparationPurchasePrompt(navigate, user, scope)}
               >
                 {cardContent}
@@ -171,7 +179,7 @@ export default function ExerciseSelectionPage({
               <Link
                 key={exercise.id || index}
                 to={buildExerciseHref(exercise, scope)}
-                className="exercise-selection-card"
+                className={["exercise-selection-card", isCompleted ? "exercise-selection-card--completed" : ""].filter(Boolean).join(" ")}
               >
                 {cardContent}
               </Link>

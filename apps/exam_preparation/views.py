@@ -7,7 +7,7 @@ import uuid
 
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
-from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
+from django.db.models import BooleanField, Case, Count, Exists, F, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from rest_framework.filters import OrderingFilter, SearchFilter
@@ -186,8 +186,55 @@ class BaseExamPreparationViewSet(ModelViewSet):
     ordering = ["id"]
     trial_access_enabled = False
 
+    completion_part_relations = {
+        ListeningExercise: "questions",
+        ReadingTitleMatchingExercise: "items",
+        ReadingUnderstandingExercise: "questions",
+        ReadingAdMatchingExercise: "items",
+        ClozeChoiceExercise: "blanks",
+        ClozeMatchingExercise: "blank_answers",
+    }
+
     def get_queryset(self):
         queryset = super().get_queryset()
+        if self.action == "list":
+            user = self.request.user
+            if queryset.model is WritingExercise:
+                queryset = queryset.annotate(is_completed=Exists(
+                    UserWritingExerciseState.objects.filter(
+                        user=user,
+                        exercise_id=OuterRef("pk"),
+                        answer_payload__is_checked=True,
+                    )
+                ))
+            elif queryset.model is SpeakingTeilExercise:
+                queryset = queryset.annotate(is_completed=Exists(
+                    UserSpeakingTurnState.objects.filter(
+                        user=user,
+                        exercise_id=OuterRef("pk"),
+                        answer_payload__is_checked=True,
+                    )
+                ))
+            elif part_relation := self.completion_part_relations.get(queryset.model):
+                queryset = queryset.annotate(
+                    completion_part_count=Count(part_relation, distinct=True),
+                    completed_part_count=Count(
+                        part_relation,
+                        filter=Q(**{
+                            f"{part_relation}__user_states__user": user,
+                            f"{part_relation}__user_states__is_correct__isnull": False,
+                        }),
+                        distinct=True,
+                    ),
+                ).annotate(is_completed=Case(
+                    When(
+                        completion_part_count__gt=0,
+                        completed_part_count=F("completion_part_count"),
+                        then=Value(True),
+                    ),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ))
         if not self.trial_access_enabled or self.action not in {"list", "retrieve"}:
             return queryset
         if self.action == "retrieve" and not (

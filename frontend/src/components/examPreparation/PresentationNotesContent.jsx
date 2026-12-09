@@ -62,6 +62,7 @@ export default function PresentationNotesContent({
   answerIsCorrect = () => false,
   hasMultipleAnswers = () => false,
   correctAnswerPrefix = "",
+  questionTargetIdFor = () => undefined,
 }) {
   const questionByKey = new Map(
     (questions || []).map((question) => [String(question.question_key), question]),
@@ -81,6 +82,7 @@ export default function PresentationNotesContent({
     const isCorrect = review && answerIsCorrect(question, value);
     return (
       <label
+        id={questionTargetIdFor(question)}
         className={`presentation-notes-content__blank${isCorrect ? " is-correct" : review ? " is-wrong" : ""}`}
         key={nodeKey}
       >

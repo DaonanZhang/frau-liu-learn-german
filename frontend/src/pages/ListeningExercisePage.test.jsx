@@ -202,6 +202,7 @@ describe("listening exercise audio loading", () => {
     fetchListeningQuestionStates.mockResolvedValueOnce({ results: [{
       question: 101,
       answer_payload: { selected_option_key: "a" },
+      is_correct: true,
     }] });
     renderExercise("short_text_true_false_with_prep", "c1");
     expect(await screen.findByRole("combobox", { name: "Sprecher/-in 1" })).toHaveValue("a");
@@ -245,8 +246,8 @@ describe("listening exercise audio loading", () => {
 
     cleanup();
     fetchListeningQuestionStates.mockResolvedValueOnce({ results: [
-      { question: 301, answer_payload: { answer_text: "Beispiel" } },
-      { question: 302, answer_payload: { answer_text: "Zweiter Begriff" } },
+      { question: 301, answer_payload: { answer_text: "Beispiel" }, is_correct: true },
+      { question: 302, answer_payload: { answer_text: "Zweiter Begriff" }, is_correct: true },
     ] });
     renderExercise("dialog_true_false_twice", "c1");
     expect(await screen.findByDisplayValue("Beispiel")).toBeInTheDocument();

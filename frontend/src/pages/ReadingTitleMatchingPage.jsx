@@ -8,7 +8,9 @@ import {
   fetchReadingTitleMatchingItemStates,
   saveReadingTitleMatchingItemState,
 } from "../api/exam_preparation/userExerciseStates.js";
+import { hasCompleteGradedAttempt } from "../utils/examExerciseCompletion.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
+import ExerciseResultSummary from "../components/examPreparation/ExerciseResultSummary.jsx";
 import ExerciseOptionSheet from "../components/examPreparation/ExerciseOptionSheet.jsx";
 import ExerciseFavoriteButton from "../components/examPreparation/ExerciseFavoriteButton.jsx";
 import FormattedExplanation from "../components/examPreparation/FormattedExplanation.jsx";
@@ -19,6 +21,7 @@ import {
   useExamTextAnnotations,
 } from "../components/examPreparation/ExamTextAnnotations.jsx";
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
+import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
 import "./ReadingTitleMatchingPage.css";
 
 const FALLBACK_INSTRUCTION =
@@ -51,6 +54,7 @@ export default function ReadingTitleMatchingPage() {
   const [favoritedByItemId, setFavoritedByItemId] = useState({});
   const [favoritePendingByItemId, setFavoritePendingByItemId] = useState({});
   const [activeItemId, setActiveItemId] = useState("");
+  useExamPracticeTimerStatus({ loading, completed: isChecked });
 
   useEffect(() => {
     let aborted = false;
@@ -87,7 +91,7 @@ export default function ReadingTitleMatchingPage() {
           setFavoritedByItemId(nextFavorited);
           const itemCount = Array.isArray(detail?.items) ? detail.items.length : 0;
           setAnswers(nextAnswers);
-          setIsChecked(itemCount > 0 && Object.keys(nextAnswers).length === itemCount);
+          setIsChecked(hasCompleteGradedAttempt(stateResults, itemCount));
         }
       } catch (error) {
         if (!aborted) {
@@ -237,7 +241,11 @@ export default function ReadingTitleMatchingPage() {
               const selectedOption = options.find((option) => option.option_key === selectedKey);
               const isCorrect = selectedKey === item.correct_option?.option_key;
               return (
-                <article key={item.id} className="reading-title-text-card">
+                <article
+                  key={item.id}
+                  id={`exercise-result-reading-title-${item.id}`}
+                  className="reading-title-text-card"
+                >
                   <div className="reading-title-text-card__topline">
                     <div className="reading-title-text-card__badge">Text {item.item_number}</div>
                     <div
@@ -358,6 +366,14 @@ export default function ReadingTitleMatchingPage() {
               );
             })}
           </div>
+          <ExerciseResultSummary
+            visible={isChecked}
+            items={items.map((item) => ({
+              targetId: `exercise-result-reading-title-${item.id}`,
+              number: item.item_number,
+              isCorrect: answers[item.id] === item.correct_option?.option_key,
+            }))}
+          />
           <div className="reading-title-actions">
             <ExamActionButton
               className="reading-title-check-btn"

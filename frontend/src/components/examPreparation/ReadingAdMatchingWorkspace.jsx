@@ -171,6 +171,7 @@ export default function ReadingAdMatchingWorkspace({
               <button
                 key={item.id}
                 type="button"
+                data-reading-ad-item-id={item.id}
                 className={[
                   "reading-ad-pagination__item",
                   selected && !review ? "is-answered" : "",
@@ -188,7 +189,10 @@ export default function ReadingAdMatchingWorkspace({
         </div>
 
         {currentItem ? (
-          <article className="reading-ad-question-card">
+          <article
+            id={`exercise-result-reading-ad-${currentItem.id}`}
+            className="reading-ad-question-card"
+          >
             <div className="reading-ad-question-card__meta">
               <span className="reading-ad-question-card__label">{showAllAds ? "Aussage" : "Situation"}</span>
               {showVersion2Label && isCurrentItemVersion2 ? <span className="reading-ad-question-card__version2">备用题 · Version 2</span> : null}

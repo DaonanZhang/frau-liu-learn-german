@@ -11,6 +11,7 @@ export default function SpeakerMatchingExercise({
   review = false,
   questionNumberFor = (_row, index) => index + 1,
   annotationRegionPrefix = "speaker-matching",
+  questionTargetIdFor = () => undefined,
 }) {
   const rows = buildSpeakerMatchingRows(exercise);
 
@@ -20,6 +21,7 @@ export default function SpeakerMatchingExercise({
         const value = valueFor(row.question) || "";
         const isCorrect = review && speakerMatchingAnswerIsCorrect(row, value);
         return <article
+          id={questionTargetIdFor(row.question)}
           className={`listening-exercise-c1-speaker-row${isCorrect ? " is-correct" : review ? " is-wrong" : ""}`}
           key={row.question.id}
         >

@@ -149,6 +149,60 @@ describe("ReadingAdMatchingPage annotations", () => {
     expect(screen.getAllByRole("radio")[0]).not.toBeChecked();
   });
 
+  it("restores a C1 attempt with an intentionally unanswered graded item as completed", async () => {
+    fetchReadingAdMatchingExerciseDetail.mockResolvedValue({
+      ...detail,
+      exercise_base: { ...detail.exercise_base, level: "C1", exam_type: "TELC" },
+    });
+    fetchReadingAdMatchingItemStates.mockResolvedValue({
+      results: [{
+        item: 21,
+        answer_payload: { selected_ad_key: "" },
+        is_correct: false,
+      }],
+    });
+    const timerStatusListener = vi.fn();
+    window.addEventListener("exam-practice-timer-status", timerStatusListener);
+
+    renderPage("c1");
+
+    expect(await screen.findByRole("button", { name: "Wiederholen" })).toBeInTheDocument();
+    await waitFor(() => expect(timerStatusListener).toHaveBeenLastCalledWith(
+      expect.objectContaining({ detail: { completed: true } }),
+    ));
+    window.removeEventListener("exam-practice-timer-status", timerStatusListener);
+  });
+
+  it("switches the reading carousel before highlighting the selected wrong item", async () => {
+    const secondItem = {
+      id: 22,
+      item_number: 2,
+      item_text: "Situation zwei",
+      correct_ad: { ad_key: "b" },
+      explanation: "Erklärung zwei",
+    };
+    fetchReadingAdMatchingExerciseDetail.mockResolvedValue({
+      ...detail,
+      items: [...detail.items, secondItem],
+    });
+    fetchReadingAdMatchingItemStates.mockResolvedValue({
+      results: [
+        { item: 21, answer_payload: { selected_ad_key: "b" }, is_correct: false },
+        { item: 22, answer_payload: { selected_ad_key: "a" }, is_correct: false },
+      ],
+    });
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "定位到错题 2" }));
+
+    await waitFor(() => expect(document.getElementById("exercise-result-reading-ad-22"))
+      .toHaveClass("exercise-result-target--highlighted"));
+    expect(screen.getByText("Situation zwei")).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
   it("lets C1 learners check with an unanswered question", async () => {
     fetchReadingAdMatchingExerciseDetail.mockResolvedValue({
       ...detail,

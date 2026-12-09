@@ -5,6 +5,7 @@ import SiteFooter from "../components/SiteFooter";
 import ReferralNoticeModal from "../components/ReferralNoticeModal.jsx";
 import { DictionaryPreferenceProvider } from "../components/dictionary/DictionaryPreference.jsx";
 import { useAuth } from "../api/auth";
+import ExamPracticeTimer from "../components/examPreparation/ExamPracticeTimer.jsx";
 import "./AppLayout.css";
 
 export default function AppLayout() {
@@ -50,6 +51,7 @@ export default function AppLayout() {
             {/*</aside>*/}
 
             <main className="app-main">
+              <ExamPracticeTimer key={location.pathname} pathname={location.pathname} />
               <Outlet />
             </main>
           </div>

@@ -8,7 +8,9 @@ import {
   fetchClozeMatchingBlankStates,
   saveClozeMatchingBlankState,
 } from "../api/exam_preparation/userExerciseStates.js";
+import { hasCompleteGradedAttempt } from "../utils/examExerciseCompletion.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
+import ExerciseResultSummary from "../components/examPreparation/ExerciseResultSummary.jsx";
 import ExerciseFavoriteButton from "../components/examPreparation/ExerciseFavoriteButton.jsx";
 import FormattedExplanation from "../components/examPreparation/FormattedExplanation.jsx";
 import {
@@ -20,6 +22,7 @@ import {
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
 import { stopDownwardScrollChainAtBottom } from "../utils/scrollBoundary.js";
 import { useClozeAnnotationLayout } from "./clozeAnnotationLayout.js";
+import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
 import "./ClozeExercisePage.css";
 
 const FALLBACK_INSTRUCTION =
@@ -84,6 +87,7 @@ export default function ClozeMatchingPage() {
   const [isPoolDropActive, setIsPoolDropActive] = useState(false);
   const [touchDragPosition, setTouchDragPosition] = useState(null);
   const touchDragRef = useRef(null);
+  useExamPracticeTimerStatus({ loading, completed: isChecked });
 
   useEffect(() => {
     let aborted = false;
@@ -119,7 +123,7 @@ export default function ClozeMatchingPage() {
           });
           setFavoritedByBlankId(nextFavorited);
           const blankCount = Array.isArray(detail?.blank_answers) ? detail.blank_answers.length : 0;
-          const hasCompleteSavedAttempt = blankCount > 0 && Object.keys(nextAnswers).length === blankCount;
+          const hasCompleteSavedAttempt = hasCompleteGradedAttempt(stateResults, blankCount);
           setAnswers(nextAnswers);
           setIsChecked(hasCompleteSavedAttempt);
           if (hasCompleteSavedAttempt) {
@@ -515,10 +519,15 @@ export default function ClozeMatchingPage() {
                   const followingText = parts[index + 1] && !/^\{\{blank_\d+\}\}$/.test(parts[index + 1])
                     ? parts[index + 1]
                     : "";
+                  const previousParts = paragraphs.slice(0, paragraphIndex).flat().concat(parts.slice(0, index));
+                  const occurrenceIndex = previousParts.filter((candidate) => candidate === part).length;
+                  const occurrenceCount = paragraphs.flat().filter((candidate) => candidate === part).length;
+                  const isLastOccurrence = occurrenceIndex === occurrenceCount - 1;
 
                   return (
                     <Fragment key={`${blankKey}:${paragraphIndex}:${index}`}>
                     <span
+                      id={isLastOccurrence ? `exercise-result-cloze-matching-${blank.id}` : undefined}
                       ref={(node) => {
                         blankRefs.current[blankKey] = node;
                       }}
@@ -667,6 +676,16 @@ export default function ClozeMatchingPage() {
           </div>
         ) : null}
 
+        <ExerciseResultSummary
+          visible={isChecked}
+          items={blankAnswers
+            .filter((blank) => Number(blank.blank_number) !== 0)
+            .map((blank) => ({
+              targetId: `exercise-result-cloze-matching-${blank.id}`,
+              number: blank.blank_number,
+              isCorrect: answers[blank.blank_key] === blank.correct_option?.option_key,
+            }))}
+        />
         <section className="cloze-actions">
           <div className="cloze-actions__buttons">
             <ExamActionButton

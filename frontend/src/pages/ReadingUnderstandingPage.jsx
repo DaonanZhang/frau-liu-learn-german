@@ -8,7 +8,9 @@ import {
   fetchReadingUnderstandingQuestionStates,
   saveReadingUnderstandingQuestionState,
 } from "../api/exam_preparation/userExerciseStates.js";
+import { hasCompleteGradedAttempt } from "../utils/examExerciseCompletion.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
+import ExerciseResultSummary from "../components/examPreparation/ExerciseResultSummary.jsx";
 import ExerciseFavoriteButton from "../components/examPreparation/ExerciseFavoriteButton.jsx";
 import ScopedExplanation from "../components/examPreparation/ScopedExplanation.jsx";
 import { hasScopedExplanation } from "../components/examPreparation/explanationVisibility.js";
@@ -20,6 +22,7 @@ import {
 } from "../components/examPreparation/ExamTextAnnotations.jsx";
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
 import { stopDownwardScrollChainAtBottom } from "../utils/scrollBoundary.js";
+import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
 import "./ReadingUnderstandingPage.css";
 
 const FALLBACK_INSTRUCTION =
@@ -51,6 +54,7 @@ export default function ReadingUnderstandingPage() {
   const [isChecked, setIsChecked] = useState(false);
   const [favoritedByQuestionId, setFavoritedByQuestionId] = useState({});
   const [favoritePendingByQuestionId, setFavoritePendingByQuestionId] = useState({});
+  useExamPracticeTimerStatus({ loading, completed: isChecked });
 
   useEffect(() => {
     let aborted = false;
@@ -87,7 +91,7 @@ export default function ReadingUnderstandingPage() {
           setFavoritedByQuestionId(nextFavorited);
           const questionCount = Array.isArray(detail?.questions) ? detail.questions.length : 0;
           setAnswers(nextAnswers);
-          setIsChecked(questionCount > 0 && Object.keys(nextAnswers).length === questionCount);
+          setIsChecked(hasCompleteGradedAttempt(stateResults, questionCount));
         }
       } catch (error) {
         if (!aborted) {
@@ -261,7 +265,11 @@ export default function ReadingUnderstandingPage() {
         >
           <div className="reading-understanding-question-list">
             {questions.map((question) => (
-              <article key={question.id} className="reading-understanding-question-card">
+              <article
+                key={question.id}
+                id={`exercise-result-reading-understanding-${question.id}`}
+                className="reading-understanding-question-card"
+              >
                 <div className="reading-understanding-question-card__header">
                   <AnnotatableTextRegion as="h3" regionId={`question:${question.id}`}>
                     {question.question_number}. {question.question_text}
@@ -367,6 +375,16 @@ export default function ReadingUnderstandingPage() {
             ))}
           </div>
 
+          <ExerciseResultSummary
+            visible={isChecked}
+            items={questions.map((question) => ({
+              number: question.question_number,
+              targetId: `exercise-result-reading-understanding-${question.id}`,
+              isCorrect: (question.answer_options || []).some(
+                (option) => option.option_key === answers[question.id] && option.is_correct,
+              ),
+            }))}
+          />
           <div className="reading-understanding-actions">
             <ExamActionButton
               className="reading-understanding-check-btn"

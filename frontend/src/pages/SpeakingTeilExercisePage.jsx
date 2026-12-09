@@ -4,6 +4,7 @@ import { examPreparationScope } from "../utils/examPreparationScope.js";
 import { fetchSpeakingTeilExerciseDetail } from "../api/exam_preparation/speakingExercises.js";
 import { fetchSpeakingTurnStates, saveSpeakingTurnState } from "../api/exam_preparation/userExerciseStates.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
+import ExerciseResultSummary from "../components/examPreparation/ExerciseResultSummary.jsx";
 import ExerciseFavoriteButton from "../components/examPreparation/ExerciseFavoriteButton.jsx";
 import {
   AnnotatableTextRegion,
@@ -15,6 +16,7 @@ import SpeakingPracticeRecorder from "../components/examPreparation/SpeakingPrac
 import SpeakingTaskBox from "../components/examPreparation/SpeakingTaskBox.jsx";
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
 import { EyeIcon } from "./LexiconPage/components/Icons.jsx";
+import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
 import "./SpeakingTeilExercisePage.css";
 
 const TITLES = { 1: "Einander kennenlernen", 2: "Über ein Thema sprechen", 3: "Gemeinsam etwas planen" };
@@ -574,15 +576,16 @@ export default function SpeakingTeilExercisePage({ teil }) {
         setExercise(data);
         setShowC1Outline(true);
         const speakingSeconds = isTelcC1Exercise(data) ? C1_SPEAKING_SECONDS[Number(teil)] || 0 : 0;
-        setShowC1Answer(speakingSeconds === 0);
-        setC1AttemptComplete(false);
+        const stateResults = stateData?.results || [];
+        const statesByKey = new Map(stateResults.map((item) => [item.turn_key, item]));
+        const c1AttemptWasCompleted = Boolean(statesByKey.get("exercise-completion")?.answer_payload?.is_checked);
+        setShowC1Answer(speakingSeconds === 0 || c1AttemptWasCompleted);
+        setC1AttemptComplete(c1AttemptWasCompleted);
         setC1RemainingSeconds(speakingSeconds);
         setC1TimerRunning(false);
         setVisibleC1QuoteTranslations({});
         setVisibleC1Translations({});
         const content = data?.content || {};
-        const stateResults = stateData?.results || [];
-        const statesByKey = new Map(stateResults.map((item) => [item.turn_key, item]));
         if (Number(teil) === 2) {
           const allTurns = Array.isArray(content.dialogue) ? content.dialogue : [];
           const turns = isTelcB2Exercise(data) ? allTurns.filter((turn) => !isExaminerTurn(turn)) : allTurns;
@@ -672,6 +675,10 @@ export default function SpeakingTeilExercisePage({ teil }) {
       && (orders[index] || []).length === sectionTurns.length
       && Boolean(checked[index]);
   });
+  useExamPracticeTimerStatus({
+    loading: !exercise,
+    completed: c1AttemptComplete || Object.values(checked).some(Boolean),
+  });
   async function toggleFavorite(turn) {
     const key = turnKey(turn);
     const nextValue = !favorites[key];
@@ -730,6 +737,21 @@ export default function SpeakingTeilExercisePage({ teil }) {
     }
   }
 
+  async function completeC1Attempt() {
+    setC1TimerRunning(false);
+    setC1AttemptComplete(true);
+    setShowC1Answer(true);
+    try {
+      await saveSpeakingTurnState({
+        exercise: exercise.id,
+        turn_key: "exercise-completion",
+        answer_payload: { is_checked: true },
+      });
+    } catch (err) {
+      setError(err?.message || "完成状态保存失败。");
+    }
+  }
+
   if (error) return <div className="speaking-detail-state speaking-detail-state--error">{error}</div>;
   if (!exercise) return <div className="speaking-detail-state">练习加载中...</div>;
   const currentSection = sections[activeSection];
@@ -768,7 +790,7 @@ export default function SpeakingTeilExercisePage({ teil }) {
             </div>
           </div>
           <SpeakingPracticeRecorder language="zh" recordingId={`c1-attempt-${teil}-${exerciseId}`} showSampleAudio={false} />
-          {!c1AttemptComplete ? <button type="button" className="speaking-detail-c1-finish" onClick={() => { setC1TimerRunning(false); setC1AttemptComplete(true); setShowC1Answer(true); }}>完成并查看参考答案</button> : null}
+          {!c1AttemptComplete ? <button type="button" className="speaking-detail-c1-finish" onClick={completeC1Attempt}>完成并查看参考答案</button> : null}
         </div> : null}
         {isC1Telc && [1, 2].includes(Number(teil)) && hasC1Outline ? <div className="speaking-detail-c1-outline"><div className="speaking-detail-c1-section-header"><h3>参考提纲</h3><button type="button" className="speaking-detail-c1-visibility" aria-label={showC1Outline ? "隐藏参考提纲" : "显示参考提纲"} title={showC1Outline ? "隐藏参考提纲" : "显示参考提纲"} aria-expanded={showC1Outline} onClick={() => setShowC1Outline((visible) => !visible)}><EyeIcon isHidden={!showC1Outline} /></button></div>{showC1Outline ? <AnnotatableTextRegion as="div" className="speaking-detail-c1-outline__content" regionId="material:outline">{Array.isArray(content.outline) ? content.outline.map((point, index) => <p key={index}>{typeof point === "string" ? point : point.text || point.title}</p>) : content.outline}</AnnotatableTextRegion> : null}</div> : null}
         {isC1Telc && Number(teil) === 3 && Array.isArray(content.quotes) ? <div className="speaking-detail-c1-quotes">
@@ -831,7 +853,17 @@ export default function SpeakingTeilExercisePage({ teil }) {
             </div>
           ) : null}
           <p className="speaking-detail-card__eyebrow">Reihenfolge</p><h2>对话排序</h2>
-          <DialogueBuilder turns={sortableDialogue} value={orders.all || []} onChange={(value) => { setOrders({ all: value }); setChecked({ all: false }); }} checked={Boolean(checked.all)} recorderPrefix={`teil-2-${exerciseId}`} favoriteForTurn={favoriteForTurn} />
+          <div id="exercise-result-speaking-order-all">
+            <DialogueBuilder turns={sortableDialogue} value={orders.all || []} onChange={(value) => { setOrders({ all: value }); setChecked({ all: false }); }} checked={Boolean(checked.all)} recorderPrefix={`teil-2-${exerciseId}`} favoriteForTurn={favoriteForTurn} />
+          </div>
+          <ExerciseResultSummary
+            visible={Boolean(checked.all)}
+            items={[{
+              targetId: "exercise-result-speaking-order-all",
+              number: 1,
+              isCorrect: isCorrectOrder(orders.all || [], sortableDialogue),
+            }]}
+          />
           <div className="speaking-detail-actions"><ExamActionButton className="speaking-detail-check-btn" label="Prüfen" icon="check" disabled={Boolean(checked.all) || !sortableDialogue.length || (orders.all || []).length !== sortableDialogue.length} onClick={() => checkSection("all", sortableDialogue)} />{checked.all ? <SpeakingResetAction onReset={() => resetSection("all")} /> : null}</div>
         </section>
       ) : null}
@@ -903,8 +935,18 @@ export default function SpeakingTeilExercisePage({ teil }) {
               </button>
             ))}
           </nav>
-          <DialogueBuilder key={activeSection} turns={currentSection.turns || []} value={orders[activeSection] || []} onChange={(value) => { setShowAll(false); setOrders((previous) => ({ ...previous, [activeSection]: value })); setChecked((previous) => ({ ...previous, [activeSection]: false })); }} checked={Boolean(checked[activeSection])} recorderPrefix={`teil-3-${exerciseId}-${activeSection}`} favoriteForTurn={favoriteForTurn} annotationSectionKey={sectionKey(currentSection)} />
+          <div id={`exercise-result-speaking-order-${activeSection}`}>
+            <DialogueBuilder key={activeSection} turns={currentSection.turns || []} value={orders[activeSection] || []} onChange={(value) => { setShowAll(false); setOrders((previous) => ({ ...previous, [activeSection]: value })); setChecked((previous) => ({ ...previous, [activeSection]: false })); }} checked={Boolean(checked[activeSection])} recorderPrefix={`teil-3-${exerciseId}-${activeSection}`} favoriteForTurn={favoriteForTurn} annotationSectionKey={sectionKey(currentSection)} />
+          </div>
           <SectionArrowNavigation activeSection={activeSection} sectionCount={sections.length} onSelect={setActiveSection} position="bottom" />
+          <ExerciseResultSummary
+            visible={Boolean(checked[activeSection])}
+            items={[{
+              targetId: `exercise-result-speaking-order-${activeSection}`,
+              number: activeSection + 1,
+              isCorrect: isCorrectOrder(orders[activeSection] || [], currentSection.turns || []),
+            }]}
+          />
           <div className="speaking-detail-actions"><ExamActionButton className="speaking-detail-check-btn" label="Prüfen" icon="check" disabled={Boolean(checked[activeSection]) || !(currentSection.turns || []).length || (orders[activeSection] || []).length !== (currentSection.turns || []).length} onClick={() => checkSection(activeSection, currentSection.turns || [])} />{checked[activeSection] ? <SpeakingResetAction onReset={() => resetSection(activeSection)} /> : null}<button type="button" className="speaking-detail-toggle-all" disabled={!isTeil3Complete} onClick={() => setShowAll((value) => !value)}>{showAll ? "完整对话收起" : "展示全部完整对话"}</button></div>
           {showAll ? <div className="speaking-detail-full-dialogue"><h3>Vollständiger Dialog</h3>{sections.map((section) => { const key = sectionKey(section); return <section key={key}><AnnotatableTextRegion as="h4" regionId={`explanation:section:${key}`}>{section.type}</AnnotatableTextRegion><div className="speaking-detail-dialogue">{(section.turns || []).map((turn) => <DialogueTurn key={turnKey(turn)} turn={turn} annotationRegionId={explanationAnnotationId(turn, key, "full")} />)}</div></section>; })}</div> : null}
         </section>

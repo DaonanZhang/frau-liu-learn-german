@@ -191,6 +191,11 @@ describe("SpeakingTeilExercisePage text annotations", () => {
 
     expect(screen.getByText("Referenzantwort")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "朗读" })).toBeInTheDocument();
+    await waitFor(() => expect(saveSpeakingTurnState).toHaveBeenCalledWith({
+      exercise: 80 + teil,
+      turn_key: "exercise-completion",
+      answer_payload: { is_checked: true },
+    }));
   });
 
   it("starts, pauses, and resets the C1 Teil 1A timer", async () => {

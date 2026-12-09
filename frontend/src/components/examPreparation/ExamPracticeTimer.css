@@ -1,0 +1,76 @@
+.exam-practice-timer {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 20;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 1rem auto;
+  padding: 0.72rem 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid rgba(47, 111, 94, 0.22);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 28px rgba(38, 52, 74, 0.1);
+  backdrop-filter: blur(12px);
+}
+
+.exam-practice-timer__label {
+  display: block;
+  color: #64716d;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.exam-practice-timer__time {
+  display: block;
+  min-width: 4.5rem;
+  color: #245849;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.exam-practice-timer__actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.exam-practice-timer__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0;
+  border: 1px solid rgba(47, 111, 94, 0.22);
+  border-radius: 0.72rem;
+  background: #f3f8f6;
+  color: #245849;
+  cursor: pointer;
+}
+
+.exam-practice-timer__actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.exam-practice-timer__actions svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+@media (max-width: 640px) {
+  .exam-practice-timer {
+    position: static;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .exam-practice-timer__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

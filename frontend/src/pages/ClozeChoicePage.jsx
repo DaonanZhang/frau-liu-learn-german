@@ -8,7 +8,9 @@ import {
   fetchClozeChoiceBlankStates,
   saveClozeChoiceBlankState,
 } from "../api/exam_preparation/userExerciseStates.js";
+import { hasCompleteGradedAttempt } from "../utils/examExerciseCompletion.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
+import ExerciseResultSummary from "../components/examPreparation/ExerciseResultSummary.jsx";
 import ExerciseOptionSheet from "../components/examPreparation/ExerciseOptionSheet.jsx";
 import ExerciseFavoriteButton from "../components/examPreparation/ExerciseFavoriteButton.jsx";
 import ScopedExplanation from "../components/examPreparation/ScopedExplanation.jsx";
@@ -26,6 +28,7 @@ import {
 } from "../utils/examTextAnnotations.js";
 import { clozeOptionTextForOccurrence } from "../utils/clozePlaceholderText.js";
 import { useClozeAnnotationLayout } from "./clozeAnnotationLayout.js";
+import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
 import "./ClozeExercisePage.css";
 
 const FALLBACK_INSTRUCTION =
@@ -150,6 +153,7 @@ export default function ClozeChoicePage() {
   const [favoritedByBlankId, setFavoritedByBlankId] = useState({});
   const [favoritePendingByBlankId, setFavoritePendingByBlankId] = useState({});
   const [activeBlankSlotKey, setActiveBlankSlotKey] = useState("");
+  useExamPracticeTimerStatus({ loading, completed: isChecked });
 
   useEffect(() => {
     let aborted = false;
@@ -185,7 +189,7 @@ export default function ClozeChoicePage() {
           setFavoritedByBlankId(nextFavorited);
           const blankCount = Array.isArray(detail?.blanks) ? detail.blanks.length : 0;
           setAnswers(nextAnswers);
-          setIsChecked(blankCount > 0 && Object.keys(nextAnswers).length === blankCount);
+          setIsChecked(hasCompleteGradedAttempt(stateResults, blankCount));
         }
       } catch (error) {
         if (!aborted) {
@@ -367,6 +371,7 @@ export default function ClozeChoicePage() {
                   return (
                     <Fragment key={blankSlotKey}>
                     <span
+                      id={isLastOccurrence ? `exercise-result-cloze-choice-${blank.id}` : undefined}
                       ref={(node) => {
                         blankRefs.current[blankKey] = node;
                       }}
@@ -495,6 +500,16 @@ export default function ClozeChoicePage() {
             </div>
           </section>
 
+        <ExerciseResultSummary
+          visible={isChecked}
+          items={blanks
+            .filter((blank) => Number(blank.blank_number) !== 0)
+            .map((blank) => ({
+              targetId: `exercise-result-cloze-choice-${blank.id}`,
+              number: blank.blank_number,
+              isCorrect: answers[blank.blank_key] === (blank.options || []).find((option) => option.is_correct)?.option_key,
+            }))}
+        />
         <section className="cloze-actions">
           <div className="cloze-actions__buttons">
             <ExamActionButton

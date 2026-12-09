@@ -270,6 +270,7 @@ describe("Cloze exercise layout", () => {
         blank: 101,
         answer_payload: { selected_option_key: "A" },
         is_favorited: false,
+        is_correct: true,
       }],
     });
   });
@@ -341,6 +342,7 @@ describe("Cloze exercise layout", () => {
         blank: 101,
         answer_payload: { selected_option_key: "A" },
         is_favorited: false,
+        is_correct: true,
       }],
     });
     render(
@@ -503,6 +505,7 @@ describe("Cloze exercise layout", () => {
         blank: 201,
         answer_payload: { selected_option_key: "A" },
         is_favorited: false,
+        is_correct: true,
       }],
     });
     const { container: selectedContainer } = render(
@@ -552,8 +555,8 @@ describe("Cloze exercise layout", () => {
     });
     fetchClozeMatchingBlankStates.mockResolvedValue({
       results: [
-        { blank: 301, answer_payload: { selected_option_key: "C" }, is_favorited: false },
-        { blank: 302, answer_payload: { selected_option_key: "B" }, is_favorited: true },
+        { blank: 301, answer_payload: { selected_option_key: "C" }, is_favorited: false, is_correct: false },
+        { blank: 302, answer_payload: { selected_option_key: "B" }, is_favorited: true, is_correct: false },
       ],
     });
 
@@ -1012,9 +1015,9 @@ describe("Cloze exercise layout", () => {
     fetchClozeMatchingExerciseDetail.mockResolvedValue(exercise);
     fetchClozeMatchingBlankStates.mockResolvedValue({
       results: [
-        { blank: 240, answer_payload: { selected_option_key: "beispiel" }, is_favorited: false },
-        { blank: 241, answer_payload: { selected_option_key: "right" }, is_favorited: false },
-        { blank: 242, answer_payload: { selected_option_key: "third" }, is_favorited: false },
+        { blank: 240, answer_payload: { selected_option_key: "beispiel" }, is_favorited: false, is_correct: true },
+        { blank: 241, answer_payload: { selected_option_key: "right" }, is_favorited: false, is_correct: true },
+        { blank: 242, answer_payload: { selected_option_key: "third" }, is_favorited: false, is_correct: true },
       ],
     });
 

@@ -8,8 +8,10 @@ import {
   fetchListeningQuestionStates,
   saveListeningQuestionState,
 } from "../api/exam_preparation/userExerciseStates.js";
+import { hasCompleteGradedAttempt } from "../utils/examExerciseCompletion.js";
 import { reportAudioLoadError } from "../api/audioLoadErrors.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
+import ExerciseResultSummary from "../components/examPreparation/ExerciseResultSummary.jsx";
 import ExerciseFavoriteButton from "../components/examPreparation/ExerciseFavoriteButton.jsx";
 import {
   AnnotatableTextRegion,
@@ -26,6 +28,7 @@ import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
 import { answerMatchesExpected, expectedHasMultipleAnswers } from "../utils/c1AnswerMatcher.js";
 import { buildSpeakerMatchingRows, speakerMatchingAnswerIsCorrect } from "../utils/speakerMatching.js";
 import useReliableAudioSources, { AUDIO_LOAD_ERROR } from "../hooks/useReliableAudioSources.js";
+import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
 import {
   TELC_B2_LISTENING_TEIL2_INSTRUCTION,
   TELC_C1_LISTENING_INSTRUCTION_BY_FORMAT,
@@ -116,6 +119,7 @@ export default function ListeningExercisePage({
   const backupAudioError = audioErrors[audioUrl] || null;
   const [audioMode, setAudioMode] = useState("stream");
   const [audioRecoveryState, setAudioRecoveryState] = useState("idle");
+  useExamPracticeTimerStatus({ loading, completed: isChecked });
   const audioSource = audioMode === "blob" ? backupAudioSource : audioUrl;
   const audioFailed = audioRecoveryState === "error"
     || (audioRecoveryState === "switching" && backupAudioStatus === "error");
@@ -165,11 +169,7 @@ export default function ListeningExercisePage({
           const detailQuestions = Array.isArray(detail?.questions) ? detail.questions : [];
           setAnswers(nextAnswers);
           setC1Notes(nextNotes);
-          setIsChecked(detailQuestions.length > 0 && detailQuestions.every((question) => (
-            question.question_type === "text_input"
-              ? Boolean(nextNotes[question.id]?.trim())
-              : Boolean(nextAnswers[question.id])
-          )));
+          setIsChecked(hasCompleteGradedAttempt(stateResults, detailQuestions.length));
         }
       } catch (error) {
         if (!aborted) {
@@ -699,6 +699,7 @@ export default function ListeningExercisePage({
                   }}
                   answerIsCorrect={(question, value) => answerMatchesExpected(value, question.correct_answer)}
                   hasMultipleAnswers={expectedHasMultipleAnswers}
+                  questionTargetIdFor={(question) => `exercise-result-listening-${question.id}`}
                 />
               </article>
             )) : null}
@@ -712,6 +713,7 @@ export default function ListeningExercisePage({
                 setAnswers((previous) => ({ ...previous, [question.id]: value }));
               }}
               annotationRegionPrefix="speaker-matching"
+              questionTargetIdFor={(question) => `exercise-result-listening-${question.id}`}
             /> : null}
             {c1Format !== "speaker_matching" ? questions.filter((question) => question.question_type !== "text_input").map((question) => {
               const selectedOption = (question.answer_options || []).find(
@@ -721,7 +723,11 @@ export default function ListeningExercisePage({
               const isQuestionCorrect = !!selectedOption?.is_correct;
 
               return (
-                <article key={question.id} className="listening-exercise-question-card">
+                <article
+                  key={question.id}
+                  id={`exercise-result-listening-${question.id}`}
+                  className="listening-exercise-question-card"
+                >
                   <div className="listening-exercise-question-card__header">
                     <div className="listening-exercise-question-card__titleWrap">
                       <span className="listening-exercise-question-card__number">
@@ -819,6 +825,25 @@ export default function ListeningExercisePage({
               );
             }) : null}
           </div>
+
+          <ExerciseResultSummary
+            visible={isChecked}
+            items={questions.map((question) => {
+              const speakerRow = c1SpeakerRows.find((row) => row.question.id === question.id);
+              const selectedOption = (question.answer_options || []).find(
+                (option) => option.option_key === answers[question.id],
+              );
+              return {
+                targetId: `exercise-result-listening-${question.id}`,
+                number: question.question_number,
+                isCorrect: question.question_type === "text_input"
+                  ? answerMatchesExpected(c1Notes[question.id], question.correct_answer)
+                  : speakerRow
+                    ? speakerMatchingAnswerIsCorrect(speakerRow, answers[question.id])
+                    : Boolean(selectedOption?.is_correct),
+              };
+            })}
+          />
 
           <div className="listening-exercise-actions">
             <ExamActionButton

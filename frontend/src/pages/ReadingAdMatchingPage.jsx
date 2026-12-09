@@ -8,7 +8,9 @@ import {
   fetchReadingAdMatchingItemStates,
   saveReadingAdMatchingItemState,
 } from "../api/exam_preparation/userExerciseStates.js";
+import { hasCompleteGradedAttempt } from "../utils/examExerciseCompletion.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
+import ExerciseResultSummary from "../components/examPreparation/ExerciseResultSummary.jsx";
 import {
   AnnotatableTextRegion,
   ExamTextAnnotationProvider,
@@ -17,6 +19,7 @@ import {
 } from "../components/examPreparation/ExamTextAnnotations.jsx";
 import ReadingAdMatchingWorkspace from "../components/examPreparation/ReadingAdMatchingWorkspace.jsx";
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
+import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
 import "./ReadingAdMatchingPage.css";
 
 const FALLBACK_INSTRUCTION =
@@ -60,6 +63,7 @@ export default function ReadingAdMatchingPage() {
   const [favoritedByItemId, setFavoritedByItemId] = useState({});
   const [favoritePendingByItemId, setFavoritePendingByItemId] = useState({});
   const [workspaceResetKey, setWorkspaceResetKey] = useState(0);
+  useExamPracticeTimerStatus({ loading, completed: isChecked });
 
   useEffect(() => {
     let aborted = false;
@@ -96,7 +100,7 @@ export default function ReadingAdMatchingPage() {
           setFavoritedByItemId(nextFavorited);
           const itemCount = Array.isArray(detail?.items) ? detail.items.length : 0;
           setAnswers(nextAnswers);
-          setIsChecked(itemCount > 0 && Object.keys(nextAnswers).length === itemCount);
+          setIsChecked(hasCompleteGradedAttempt(stateResults, itemCount));
         }
       } catch (error) {
         if (!aborted) {
@@ -260,6 +264,16 @@ export default function ReadingAdMatchingPage() {
             pending: Boolean(favoritePendingByItemId[item.id]),
             onClick: () => toggleFavorite(item),
           })}
+        />
+
+        <ExerciseResultSummary
+          visible={isChecked}
+          items={items.map((item) => ({
+            targetId: `exercise-result-reading-ad-${item.id}`,
+            number: item.item_number,
+            isCorrect: answers[item.id] === item.correct_ad?.ad_key,
+            onNavigate: () => document.querySelector(`[data-reading-ad-item-id="${item.id}"]`)?.click(),
+          }))}
         />
 
         <ReadingAdMatchingActions

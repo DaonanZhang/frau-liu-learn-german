@@ -131,6 +131,8 @@ describe("reading understanding annotations", () => {
   });
 
   it("keeps the annotation key after checking, reveals the correct option, and clears only its scope on Wiederholen", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     const scope = exerciseAnnotationScope("READING_UNDERSTANDING", 27);
     const unrelatedScope = exerciseAnnotationScope("READING_TITLE_MATCHING", 17);
     sessionStorage.setItem(scope, JSON.stringify({
@@ -162,6 +164,12 @@ describe("reading understanding annotations", () => {
     expect(screen.getByRole("button", { name: "收藏题目" }).closest("[data-exam-annotation-region]"))
       .toBeNull();
     expect(screen.getByText("Falsch").closest("[data-exam-annotation-region]")).toBeNull();
+    expect(screen.getByText("正确 0/1")).toBeInTheDocument();
+    expect(screen.getByText("正确率 0.00%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "定位到错题 1" }));
+    const questionCard = screen.getByText(/Question text/).closest("article");
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(questionCard).toHaveClass("exercise-result-target--highlighted");
     expect(screen.getByText("telc", { selector: ".reading-understanding-hero__badge" })
       .closest("[data-exam-annotation-region]")).toBeNull();
     expect(screen.getByText("难度：B1", { selector: ".reading-understanding-hero__badge" })

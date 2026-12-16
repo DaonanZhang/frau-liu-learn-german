@@ -16,7 +16,8 @@ const b1Guide = {
   summary: "用硬性条件快速匹配广告。",
   author: "Frau Liu",
   cover_url: "/resources/ExamPreparation/exam_preparation_guide/Telc_B1_Lesen_Teil_3.png",
-  badges: ["TELC B1", "Lesen", "Teil 3"],
+  badges: ["阅读技巧", "Lesen", "Teil 3"],
+  exam_scopes: ["TELC B1"],
   view_count: 27,
   like_count: 6,
   published_at: "2026-10-29T08:30:00Z",
@@ -52,7 +53,7 @@ describe("ExamPreparationTipsPage", () => {
     resolveGuides({
       results: [
         b1Guide,
-        { ...b1Guide, id: 9, title: "Telc B2 Schreiben", badges: ["TELC B2", "Schreiben"] },
+        { ...b1Guide, id: 9, title: "Telc B2 Schreiben", badges: ["写作技巧"], exam_scopes: ["TELC B2"] },
       ],
       count: 2,
     });
@@ -69,7 +70,7 @@ describe("ExamPreparationTipsPage", () => {
       "src",
       b1Guide.cover_url,
     );
-    expect(within(card).getByText("TELC B1")).toBeInTheDocument();
+    expect(within(card).getByText("阅读技巧")).toBeInTheDocument();
     expect(within(card).getByText("Lesen")).toBeInTheDocument();
     expect(within(card).getByRole("heading", { name: "Telc B1 Lesen Teil 3" })).toBeInTheDocument();
     expect(within(card).getByText("用硬性条件快速匹配广告。")).toBeInTheDocument();
@@ -79,7 +80,7 @@ describe("ExamPreparationTipsPage", () => {
   });
 
   it("renders a neutral empty state when the active level has no guides", async () => {
-    fetchGuides.mockResolvedValue({ results: [{ ...b1Guide, badges: ["TELC B2"] }], count: 1 });
+    fetchGuides.mockResolvedValue({ results: [{ ...b1Guide, exam_scopes: ["TELC B2"] }], count: 1 });
 
     renderPage("c1");
 
@@ -90,7 +91,7 @@ describe("ExamPreparationTipsPage", () => {
     fetchGuides.mockResolvedValue({
       results: [
         b1Guide,
-        { ...b1Guide, id: 11, title: "Goethe B1 Lesen", badges: ["Goethe B1", "Lesen"] },
+        { ...b1Guide, id: 11, title: "Goethe B1 Lesen", badges: ["Lesen"], exam_scopes: ["GOETHE B1"] },
       ],
       count: 2,
     });
@@ -108,7 +109,7 @@ describe("ExamPreparationTipsPage", () => {
 
   it("keeps a guide usable when optional presentation fields are absent", async () => {
     fetchGuides.mockResolvedValue({
-      results: [{ id: 4, title: "Telc B1 Schreiben", author: "Frau Liu", view_count: 0, like_count: 0 }],
+      results: [{ id: 4, title: "Telc B1 Schreiben", author: "Frau Liu", exam_scopes: ["TELC B1"], view_count: 0, like_count: 0 }],
       count: 1,
     });
 

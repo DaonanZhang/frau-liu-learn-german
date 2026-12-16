@@ -66,21 +66,32 @@ describe("exam preparation guide API", () => {
   });
 
   it.each([
-    ["B1", { badges: ["TELC B1", "Lesen"] }, true],
-    ["b1", { badges: ["TELC B2", "Lesen"], title: "Telc B1 Schreiben" }, true],
-    ["B2", { badges: ["TELC B1"] }, false],
-    ["B2", { badges: ["TELC B2"] }, true],
-    ["C1", { badges: ["TELC C1 HS"] }, true],
-    ["c1", { title: "Telc C1 HS Lesen Teil 3" }, true],
-    ["C1", { badges: [] }, false],
+    ["B1", { exam_scopes: ["TELC B1"], badges: ["阅读技巧"] }, true],
+    ["b1", { exam_scopes: ["TELC C1"], title: "Telc B1 Schreiben" }, false],
+    ["B2", { exam_scopes: ["TELC B1"] }, false],
+    ["B2", { exam_scopes: ["TELC B2"] }, true],
+    ["C1", { exam_scopes: ["TELC C1"] }, true],
+    ["c1", { exam_scopes: ["TELC B1"], title: "Telc C1 HS Lesen Teil 3" }, false],
+    ["C1", { exam_scopes: [] }, false],
   ])("matches %s guides without confusing neighboring levels", (level, guide, expected) => {
     expect(guideMatchesLevel(guide, level)).toBe(expected);
   });
 
   it("matches Goethe B1 guides without leaking TELC B1 guides", () => {
-    expect(guideMatchesLevel({ badges: ["Goethe B1", "Lesen"] }, "B1", "GOETHE")).toBe(true);
-    expect(guideMatchesLevel({ title: "Goethe B1 Schreiben" }, "b1", "goethe")).toBe(true);
-    expect(guideMatchesLevel({ badges: ["TELC B1"] }, "B1", "GOETHE")).toBe(false);
-    expect(guideMatchesLevel({ badges: ["Goethe B1"] }, "B1", "TELC")).toBe(false);
+    expect(guideMatchesLevel({ exam_scopes: ["GOETHE B1"], badges: ["Lesen"] }, "B1", "GOETHE")).toBe(true);
+    expect(guideMatchesLevel({ exam_scopes: ["GOETHE B1"] }, "b1", "goethe")).toBe(true);
+    expect(guideMatchesLevel({ exam_scopes: ["TELC B1"] }, "B1", "GOETHE")).toBe(false);
+    expect(guideMatchesLevel({ exam_scopes: ["GOETHE B1"] }, "B1", "TELC")).toBe(false);
+  });
+
+  it("allows one guide in multiple explicit exam scopes", () => {
+    const guide = {
+      exam_scopes: ["TELC B1", "TELC C1"],
+      badges: ["长难句", "阅读技巧", "语法拆解"],
+    };
+
+    expect(guideMatchesLevel(guide, "B1")).toBe(true);
+    expect(guideMatchesLevel(guide, "C1")).toBe(true);
+    expect(guideMatchesLevel(guide, "B2")).toBe(false);
   });
 });

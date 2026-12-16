@@ -15,9 +15,9 @@ import ExamPreparationGuideDetailPage from "./ExamPreparationGuideDetailPage.jsx
 vi.mock("../api/exam_preparation/guides.js", () => ({
   fetchGuideDetail: vi.fn(),
   fetchGuides: vi.fn(),
-  guideMatchesLevel: vi.fn((item, level, examType = "TELC") => new RegExp(`\\b${examType}\\s+${level}\\b`, "i").test(
-    [...(item?.badges || []), item?.title].filter(Boolean).join(" "),
-  )),
+  guideMatchesLevel: vi.fn((item, level, examType = "TELC") => (
+    item?.exam_scopes || []
+  ).some((scope) => scope.toUpperCase() === `${examType} ${level}`.toUpperCase())),
   setGuideLiked: vi.fn(),
 }));
 
@@ -27,7 +27,8 @@ const guide = {
   summary: "用硬性条件快速匹配广告。",
   author: "Frau Liu",
   cover_url: "/resources/ExamPreparation/exam_preparation_guide/Telc_B1_Lesen_Teil_3.png",
-  badges: ["TELC B1", "Lesen", "Teil 3"],
+  badges: ["阅读技巧", "Lesen", "Teil 3"],
+  exam_scopes: ["TELC B1"],
   body_markdown: [
     "## 核心方法",
     "",
@@ -95,17 +96,19 @@ describe("ExamPreparationGuideDetailPage", () => {
     {
       level: "b2",
       title: "TELC B2 Sprechen",
-      badges: ["TELC B2", "Sprechen"],
+      badges: ["Sprechen"],
+      examScopes: ["TELC B2"],
       bvid: "BV1amsg67E5w",
     },
     {
       level: "c1",
       title: "TELC C1 HS Sprechen",
-      badges: ["TELC C1 HS", "Sprechen"],
+      badges: ["Sprechen"],
+      examScopes: ["TELC C1"],
       bvid: "BV18Dsg6LEeR",
     },
-  ])("embeds the $title Bilibili player", async ({ level, title, badges, bvid }) => {
-    fetchGuideDetail.mockResolvedValue({ ...guide, title, badges });
+  ])("embeds the $title Bilibili player", async ({ level, title, badges, examScopes, bvid }) => {
+    fetchGuideDetail.mockResolvedValue({ ...guide, title, badges, exam_scopes: examScopes });
 
     renderPage(level);
 
@@ -124,9 +127,9 @@ describe("ExamPreparationGuideDetailPage", () => {
   it("shows only other guides in the current level with links under the current level path", async () => {
     fetchGuides.mockResolvedValue({
       results: [
-        { id: "3", title: "Same guide", badges: ["TELC B1"] },
-        { id: 8, title: "TELC B2 Lesen", badges: ["TELC B2"] },
-        { id: 9, title: "TELC B1 Hören", badges: ["TELC B1"] },
+        { id: "3", title: "Same guide", exam_scopes: ["TELC B1"] },
+        { id: 8, title: "TELC B2 Lesen", exam_scopes: ["TELC B2"] },
+        { id: 9, title: "TELC B1 Hören", exam_scopes: ["TELC B1"] },
       ],
     });
     renderPage();
@@ -141,13 +144,13 @@ describe("ExamPreparationGuideDetailPage", () => {
   });
 
   it("keeps Goethe related and back links inside the Goethe B1 guide route", async () => {
-    const goetheGuide = { ...guide, id: 11, title: "Goethe B1 Lesen", badges: ["Goethe B1"] };
+    const goetheGuide = { ...guide, id: 11, title: "Goethe B1 Lesen", exam_scopes: ["GOETHE B1"] };
     fetchGuideDetail.mockResolvedValue(goetheGuide);
     fetchGuides.mockResolvedValue({
       results: [
         goetheGuide,
         { ...goetheGuide, id: 12, title: "Goethe B1 Hören" },
-        { ...guide, id: 13, title: "TELC B1 Hören", badges: ["TELC B1"] },
+        { ...guide, id: 13, title: "TELC B1 Hören", exam_scopes: ["TELC B1"] },
       ],
     });
 
@@ -166,7 +169,7 @@ describe("ExamPreparationGuideDetailPage", () => {
 
   it("returns to the top when opening another guide", async () => {
     fetchGuides.mockResolvedValue({
-      results: [{ id: 9, title: "TELC B1 Hören", badges: ["TELC B1"] }],
+      results: [{ id: 9, title: "TELC B1 Hören", exam_scopes: ["TELC B1"] }],
     });
     fetchGuideDetail
       .mockResolvedValueOnce(guide)

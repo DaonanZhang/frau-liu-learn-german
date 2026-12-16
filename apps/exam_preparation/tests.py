@@ -57,10 +57,12 @@ class ExamPreparationGuideAuthorTests(SimpleTestCase):
         guide = ExamPreparationGuide(
             title="TELC B1 Lesen Teil 1",
             body_markdown="Guide body",
+            exam_scopes=["TELC B1"],
         )
 
         self.assertEqual(guide.author, "Frau Liu")
         self.assertEqual(ExamPreparationGuideSerializer(guide).data["author"], "Frau Liu")
+        self.assertEqual(ExamPreparationGuideSerializer(guide).data["exam_scopes"], ["TELC B1"])
 
 
 class ExamPreparationGuideEngagementApiTests(APITestCase):
@@ -72,7 +74,8 @@ class ExamPreparationGuideEngagementApiTests(APITestCase):
         self.guide = ExamPreparationGuide.objects.create(
             title="TELC B1 Lesen Teil 1",
             body_markdown="# Guide body",
-            badges=["TELC B1", "Lesen"],
+            badges=["阅读技巧"],
+            exam_scopes=["TELC B1"],
             summary="Guide summary",
             is_published=True,
             published_at=timezone.now(),
@@ -94,6 +97,7 @@ class ExamPreparationGuideEngagementApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["view_count"], 1)
         self.assertEqual(response.data["author"], "Frau Liu")
+        self.assertEqual(response.data["exam_scopes"], ["TELC B1"])
         self.assertEqual(response.data["body_markdown"], "# Guide body")
         self.guide.refresh_from_db()
         self.assertEqual(self.guide.view_count, 1)
@@ -143,26 +147,30 @@ class ExamPreparationStatisticsApiTests(APITestCase):
                 external_id=external_id,
             )
         ExamPreparationGuide.objects.create(
-            title="TELC B1 Lesen",
+            title="阅读攻略一",
             body_markdown="Guide",
             badges=["Lesen"],
+            exam_scopes=["TELC B1", "TELC C1"],
             is_published=True,
         )
         ExamPreparationGuide.objects.create(
-            title="TELC B1 Hören",
+            title="听力攻略一",
             body_markdown="Guide",
             badges=["Hören"],
+            exam_scopes=["TELC B1"],
             is_published=True,
         )
         ExamPreparationGuide.objects.create(
             title="Prüfungstipps",
             body_markdown="Guide",
-            badges=["TELC B2"],
+            badges=["考试技巧"],
+            exam_scopes=["TELC B2"],
             is_published=True,
         )
         ExamPreparationGuide.objects.create(
-            title="TELC C1 Lesen",
+            title="高级阅读攻略",
             body_markdown="Guide",
+            exam_scopes=["TELC C1"],
             is_published=False,
         )
         self.client.force_authenticate(self.user)
@@ -186,8 +194,8 @@ class ExamPreparationStatisticsApiTests(APITestCase):
         self.assertEqual(levels["B2"]["module_count"], 2)
         self.assertEqual(levels["B2"]["guide_count"], 1)
         self.assertEqual(levels["C1"]["exercise_count"], 0)
-        self.assertEqual(levels["C1"]["module_count"], 0)
-        self.assertEqual(levels["C1"]["guide_count"], 0)
+        self.assertEqual(levels["C1"]["module_count"], 1)
+        self.assertEqual(levels["C1"]["guide_count"], 1)
         for stats in levels.values():
             self.assertEqual(set(stats["skills"]), {key for key, _ in ExerciseBase.Skill.choices})
             self.assertEqual(set(stats["types"]), {key for key, _ in ExerciseBase.ExerciseType.choices})

@@ -159,14 +159,13 @@ class ExamPreparationStatisticsAPIView(APIView):
             if exercise_type in type_keys:
                 level_stats["types"][exercise_type] += count
 
-        guides = ExamPreparationGuide.objects.filter(is_published=True).values_list("title", "badges")
-        for title, badges in guides:
-            searchable_parts = [str(title)]
-            if isinstance(badges, list):
-                searchable_parts.extend(str(badge) for badge in badges)
-            searchable_text = " ".join(searchable_parts)
+        guide_scopes = ExamPreparationGuide.objects.filter(is_published=True).values_list(
+            "exam_scopes",
+            flat=True,
+        )
+        for scopes in guide_scopes:
             for level in levels:
-                if re.search(rf"\bTELC\s+{level}\b", searchable_text, re.IGNORECASE):
+                if isinstance(scopes, list) and f"TELC {level}" in scopes:
                     levels[level]["guide_count"] += 1
 
         for level, skills in skills_with_data.items():

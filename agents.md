@@ -1,5 +1,11 @@
 # Learning Video Import Agent Notes
 
+## Agent Workflow Selection Rule
+
+- Small, well-scoped implementation tasks should be completed directly by the current Superagent. Do not invoke Subagents or Jev merely because code changes are required.
+- Use the Superagent/Subagent workflow and Jev pre-dispatch checks only for larger tasks that materially benefit from decomposition, parallel work, independent implementation, or broader risk isolation.
+- The current Superagent decides whether a task is small or large from its scope, dependencies, write overlap, and verification burden. An explicit user request to execute directly always disables delegation for that task.
+
 ## Purpose
 This document records the agreed end-to-end workflow for importing new learning videos into this project, with a focus on safe repeatable execution on local and server environments.
 

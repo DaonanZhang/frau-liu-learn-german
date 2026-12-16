@@ -118,6 +118,7 @@ class ExerciseBaseSerializer(serializers.ModelSerializer):
 
 class ExamPreparationGuideSerializer(serializers.ModelSerializer):
     badges = serializers.ListField(child=serializers.CharField(), allow_empty=True)
+    exam_scopes = serializers.ListField(child=serializers.CharField(), allow_empty=True)
     is_liked = serializers.SerializerMethodField()
 
     class Meta:
@@ -127,6 +128,7 @@ class ExamPreparationGuideSerializer(serializers.ModelSerializer):
             "author",
             "cover_url",
             "badges",
+            "exam_scopes",
             "summary",
             "title",
             "body_markdown",

@@ -13,6 +13,12 @@ class ExamPreparationGuide(models.Model):
         help_text="List of keyword strings shown as badges.",
         verbose_name="badges",
     )
+    exam_scopes = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="List of exam scopes where this guide is visible.",
+        verbose_name="exam scopes",
+    )
     summary = models.CharField(max_length=500, blank=True, default="", verbose_name="summary")
     title = models.CharField(max_length=255, verbose_name="title")
     body_markdown = models.TextField(verbose_name="body markdown")

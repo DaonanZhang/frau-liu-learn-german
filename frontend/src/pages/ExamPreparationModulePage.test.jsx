@@ -364,21 +364,51 @@ describe("exam preparation level entry", () => {
     );
   });
 
-  it("opens Goethe B1 with only its tips entry interactive", () => {
+  it("opens Goethe B1 with only its tips and writing entries interactive", () => {
     renderGoethePage();
 
     expect(screen.getByRole("heading", { name: "Goethe B1" })).toBeInTheDocument();
     const skills = screen.getByRole("region", { name: "专项入口列表" });
-    expect(within(skills).getAllByRole("link")).toHaveLength(1);
+    expect(within(skills).getAllByRole("link")).toHaveLength(2);
     expect(within(skills).getByRole("link", { name: /备考建议/ })).toHaveAttribute(
       "href",
       "/modules/exam-preparation/goethe/b1/tips",
     );
+    expect(within(skills).getByRole("link", { name: /Schreiben/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/schreiben",
+    );
     expect(within(skills).queryByText("Sprachbausteine")).not.toBeInTheDocument();
-    expect(within(skills).getAllByText("即将开放")).toHaveLength(4);
+    expect(within(skills).getAllByText("即将开放")).toHaveLength(3);
     expect(within(screen.getByLabelText("笔试模拟考试")).getByText("即将开放")).toBeInTheDocument();
     expect(within(screen.getByLabelText("笔试模拟考试")).queryByRole("button")).not.toBeInTheDocument();
     expect(fetchSavedMockExams).not.toHaveBeenCalled();
+  });
+
+  it("shows Goethe B1 statistics only for its open modules", () => {
+    statisticsMocks.useExamPreparationStatistics.mockReturnValue({
+      byExamType: {
+        GOETHE: {
+          B1: {
+            module_count: 1,
+            exercise_count: 48,
+            guide_count: 0,
+            skills: { WRITING: { type_count: 3, exercise_count: 48 } },
+          },
+        },
+      },
+    });
+
+    const { unmount } = renderLevelSelection();
+    expect(screen.getByRole("link", { name: /Goethe B1/ }).querySelector(".exam-preparation-count-meta"))
+      .toHaveTextContent(/1 个模块\s*·\s*48 道题目/);
+    unmount();
+
+    renderGoethePage();
+    const skills = screen.getByRole("region", { name: "专项入口列表" });
+    expect(within(skills).getByRole("link", { name: /Schreiben/ }).querySelector(".exam-preparation-count-meta"))
+      .toHaveTextContent(/3 种题型\s*·\s*48 道题目/);
+    expect(within(skills).getByText("Hören").closest("article")).not.toHaveTextContent("48 道题目");
   });
 
   it("shows dynamic statistics on all three level cards, including zero values", () => {

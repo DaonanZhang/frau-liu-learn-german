@@ -66,7 +66,7 @@ class TelcB2ImporterTests(TestCase):
 
         exercise = shared.WritingExercise.objects.get(exercise_base__level="B2", exercise_base__external_id="2")
         self.assertEqual(exercise.request_text, "Anzeige")
-        self.assertEqual(exercise.words_limit, 150)
+        self.assertEqual(exercise.words_limit, "150")
 
     def test_b1_writing_imports_optional_chinese_columns_and_is_idempotent(self):
         path = self.write_workbook(

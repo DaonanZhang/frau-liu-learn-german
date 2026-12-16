@@ -11,7 +11,9 @@ export function useExamPreparationStatistics() {
     fetchExamPreparationStatistics()
       .then((statistics) => {
         if (mounted) {
-          setLevels(statistics.levels);
+          setLevels(statistics.exam_types
+            ? { ...statistics.levels, byExamType: statistics.exam_types }
+            : statistics.levels);
         }
       })
       .catch(() => {});

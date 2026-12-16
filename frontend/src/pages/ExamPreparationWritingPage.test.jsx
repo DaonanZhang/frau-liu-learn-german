@@ -115,4 +115,104 @@ describe("ExamPreparationWritingPage", () => {
       words_limit: 150,
     })).toBe("最少 150 词");
   });
+
+  it("keeps a Goethe word-limit sentence unchanged", () => {
+    expect(writingWordLimitLabel({
+      exercise_base: { exam_type: "GOETHE", level: "B1" },
+      words_limit: "c.a. 80 Wörter",
+    })).toBe("c.a. 80 Wörter");
+  });
+
+  it("loads Goethe B1 with its full scope and keeps Goethe links", async () => {
+    fetchWritingExercises.mockResolvedValue({
+      count: 1,
+      results: [{
+        id: 501,
+        content: { writing_part: 2 },
+        exercise_base: { title: "Umweltschutz", exam_type: "GOETHE", level: "B1" },
+        time_limit_minutes: 25,
+        words_limit: "c.a. 80 Wörter",
+      }],
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/schreiben/teil/2"]}>
+        <Routes>
+          <Route path="/modules/exam-preparation/:examType/:level/schreiben/teil/:writingPart" element={<ExamPreparationWritingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Umweltschutz" })).toBeInTheDocument();
+    expect(fetchWritingExercises).toHaveBeenCalledWith({ examType: "GOETHE", level: "B1", levelPath: "b1" });
+    expect(screen.getByText("Teil 2")).toBeInTheDocument();
+    expect(screen.getByText("c.a. 80 Wörter")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Umweltschutz/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/schreiben/501",
+    );
+  });
+
+  it("shows a three-card Teil router before Goethe B1 exercises", async () => {
+    fetchWritingExercises.mockResolvedValue({
+      count: 3,
+      results: [
+        { id: 501, content: { writing_part: 1 }, exercise_base: { title: "Private E-Mail", exam_type: "GOETHE", level: "B1" } },
+        { id: 502, content: { writing_part: 2 }, exercise_base: { title: "Meinung", exam_type: "GOETHE", level: "B1" } },
+        { id: 503, content: { writing_part: 3 }, exercise_base: { title: "Formelle E-Mail", exam_type: "GOETHE", level: "B1" } },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/schreiben"]}>
+        <Routes>
+          <Route path="/modules/exam-preparation/:examType/:level/schreiben" element={<ExamPreparationWritingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("link", { name: /Teil 1/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/schreiben/teil/1",
+    );
+    expect(screen.getByRole("link", { name: /Teil 2/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/schreiben/teil/2",
+    );
+    expect(screen.getByRole("link", { name: /Teil 3/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/schreiben/teil/3",
+    );
+    expect(screen.queryByRole("heading", { name: "Private E-Mail" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Meinung" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Formelle E-Mail" })).not.toBeInTheDocument();
+  });
+
+  it("filters a Goethe writing Teil route to the selected part", async () => {
+    fetchWritingExercises.mockResolvedValue({
+      count: 3,
+      results: [
+        { id: 501, content: { writing_part: 1 }, exercise_base: { title: "Private E-Mail", exam_type: "GOETHE", level: "B1" } },
+        { id: 502, content: { writing_part: 2 }, exercise_base: { title: "Meinung", exam_type: "GOETHE", level: "B1" } },
+        { id: 503, content: { writing_part: 3 }, exercise_base: { title: "Formelle E-Mail", exam_type: "GOETHE", level: "B1" } },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/schreiben/teil/2"]}>
+        <Routes>
+          <Route path="/modules/exam-preparation/:examType/:level/schreiben/teil/:writingPart" element={<ExamPreparationWritingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Meinung" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Private E-Mail" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Formelle E-Mail" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "← 返回写作部分" })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/schreiben",
+    );
+    expect(screen.getByLabelText("1 道题目")).toBeInTheDocument();
+  });
 });

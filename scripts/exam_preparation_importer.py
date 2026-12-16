@@ -830,6 +830,14 @@ def import_cloze_matching(xlsx_path: Path) -> int:
 
 def import_writing(xlsx_path: Path) -> int:
     xlsx = pd.ExcelFile(xlsx_path, engine="openpyxl")
+    if xlsx.sheet_names == ["meta"]:
+        meta_df = get_sheet(xlsx, "meta")
+        if "考试类型" in meta_df.columns and any(
+            clean_text(row.get("考试类型")).strip().upper() == "GOETHE"
+            for row in iter_records(meta_df)
+        ):
+            return import_goethe_b1_writing(xlsx_path, meta_df)
+
     exercise_df = get_sheet(xlsx, "exercise")
     require_columns(
         exercise_df,
@@ -875,7 +883,7 @@ def import_writing(xlsx_path: Path) -> int:
             defaults={
                 "request_text": clean_text(row["request"]),
                 "time_limit_minutes": parse_int(row["time_limit"], "time_limit") if clean_text(row["time_limit"]) else None,
-                "words_limit": parse_int(row["words_limit"], "words_limit") if clean_text(row["words_limit"]) else None,
+                "words_limit": str(parse_int(row["words_limit"], "words_limit")) if clean_text(row["words_limit"]) else "",
                 "task_text": clean_text(row["task"]),
                 "content": content,
             },
@@ -896,6 +904,110 @@ def import_writing(xlsx_path: Path) -> int:
                 label="example_text",
                 note="",
                 sort_order=1,
+            )
+        imported_count += 1
+    return imported_count
+
+
+def goethe_writing_part_from_filename(xlsx_path: Path) -> int:
+    match = re.search(r"(?:^|_)Schreiben_Teil([123])(?:_|$)", xlsx_path.stem, re.IGNORECASE)
+    if not match:
+        raise ImportErrorWithContext(
+            f"{xlsx_path.name}: Goethe writing filename must include Schreiben_Teil1, Schreiben_Teil2, or Schreiben_Teil3"
+        )
+    return int(match.group(1))
+
+
+def import_goethe_b1_writing(xlsx_path: Path, meta_df: pd.DataFrame) -> int:
+    require_columns(
+        meta_df,
+        ["ID", "Title", "request", "考试类型", "等级", "是否真题", "time_limit", "words_limit", "task", "Example_Text"],
+        "meta",
+    )
+    part = goethe_writing_part_from_filename(xlsx_path)
+    rows = list(iter_records(meta_df))
+    grouped_rows: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for row in rows:
+        identifier = normalize_link_id(row.get("ID"))
+        if not identifier:
+            raise ImportErrorWithContext(f"{xlsx_path.name}: missing workbook exercise ID")
+        if clean_text(row.get("考试类型")).strip().upper() != "GOETHE" or clean_text(row.get("等级")).strip().upper() != "B1":
+            raise ImportErrorWithContext(
+                f"{xlsx_path.name}: Goethe writing meta rows must use 考试类型=Goethe and 等级=B1"
+            )
+        grouped_rows[identifier].append(row)
+
+    filename_match = re.search(r"_(\d+)$", xlsx_path.stem)
+    if not filename_match:
+        raise ImportErrorWithContext(f"{xlsx_path.name}: filename must end with a numeric exercise ID")
+    filename_id = normalize_link_id(filename_match.group(1))
+    if set(grouped_rows) != {filename_id}:
+        raise ImportErrorWithContext(
+            f"{xlsx_path.name}: workbook ID(s) {sorted(grouped_rows)} do not match filename ID {filename_id}"
+        )
+
+    example_translation_column = next(
+        (column for column in ("Example_translate", "Example_Text_ZH", "范文中文") if column in meta_df.columns),
+        None,
+    )
+    request_translation_column = next(
+        (column for column in ("request_zh", "题目中文") if column in meta_df.columns),
+        None,
+    )
+    task_translation_column = next(
+        (column for column in ("task_translate", "task_zh", "要求中文") if column in meta_df.columns),
+        None,
+    )
+
+    imported_count = 0
+    for original_id, exercise_rows in grouped_rows.items():
+        first_row = exercise_rows[0]
+        external_id = f"teil{part}-{filename_match.group(1)}"
+        base = upsert_base(
+            level="B1",
+            skill=ExerciseBase.Skill.WRITING,
+            exercise_type=ExerciseBase.ExerciseType.WRITING_PROMPT,
+            external_id=external_id,
+            title=clean_text(first_row["Title"]),
+            exam_type="Goethe",
+            is_real_exam=parse_bool(first_row["是否真题"]),
+            imported_from_file=xlsx_path.name,
+        )
+        existing_exercise = WritingExercise.objects.filter(exercise_base=base).first()
+        content = dict(existing_exercise.content or {}) if existing_exercise else {}
+        content["writing_part"] = part
+        if request_translation_column:
+            content["request_translation_zh"] = clean_text(first_row[request_translation_column])
+        if task_translation_column:
+            content["task_translation_zh"] = clean_text(first_row[task_translation_column])
+        exercise, _ = WritingExercise.objects.update_or_create(
+            exercise_base=base,
+            defaults={
+                "request_text": clean_text(first_row["request"]),
+                "time_limit_minutes": parse_int(first_row["time_limit"], "time_limit") if clean_text(first_row["time_limit"]) else None,
+                "words_limit": clean_text(first_row["words_limit"]),
+                "task_text": clean_text(first_row["task"]),
+                "content": content,
+            },
+        )
+        previous_examples = list(exercise.example_texts.order_by("sort_order", "id"))
+        exercise.example_texts.all().delete()
+        for index, row in enumerate(exercise_rows, start=1):
+            example_text = clean_text(row["Example_Text"])
+            if not example_text:
+                continue
+            previous_translation = previous_examples[index - 1].translation_zh if index <= len(previous_examples) else ""
+            WritingExampleText.objects.create(
+                writing_exercise=exercise,
+                example_text=example_text,
+                translation_zh=(
+                    clean_text(row[example_translation_column])
+                    if example_translation_column
+                    else previous_translation
+                ),
+                label="example_text",
+                note="",
+                sort_order=index,
             )
         imported_count += 1
     return imported_count

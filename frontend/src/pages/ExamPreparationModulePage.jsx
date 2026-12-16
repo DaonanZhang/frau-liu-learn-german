@@ -222,11 +222,23 @@ export default function ExamPreparationModulePage({ level: levelProp, examType: 
               to={examPreparationLevelPath(entryScope)}
             >
               <span className="exam-level-selection__title">{examPreparationModuleName(entryScope)}</span>
-              {entryScope.examType === "TELC" && statistics?.[entryScope.level] ? (
+              {(entryScope.examType === "GOETHE"
+                ? statistics?.byExamType?.GOETHE?.[entryScope.level]
+                : statistics?.[entryScope.level]) ? (
                 <ExamPreparationCountMeta
                   items={[
-                    { value: statistics[entryScope.level].module_count, label: "个模块" },
-                    { value: statistics[entryScope.level].exercise_count, label: "道题目" },
+                    {
+                      value: entryScope.examType === "GOETHE"
+                        ? statistics.byExamType.GOETHE[entryScope.level].module_count
+                        : statistics[entryScope.level].module_count,
+                      label: "个模块",
+                    },
+                    {
+                      value: entryScope.examType === "GOETHE"
+                        ? statistics.byExamType.GOETHE[entryScope.level].exercise_count
+                        : statistics[entryScope.level].exercise_count,
+                      label: "道题目",
+                    },
                   ]}
                 />
               ) : null}
@@ -330,14 +342,18 @@ export default function ExamPreparationModulePage({ level: levelProp, examType: 
 
       <section className="exam-module-grid" aria-label="专项入口列表">
         {[...SKILL_CARDS.filter((card) => !isGoethe || card.key !== "sprachbausteine"), ...(scope.level === "C1" ? [{ key: "vocabulary", title: "Wortschatz", label: "词汇", description: "", to: "/modules/exam-preparation/c1/wortschatz", cta: "查看词汇", progress: "词汇收藏" }] : [])].map((card) => {
-          const isAvailable = !isGoethe || card.key === "tips";
-          const levelStatistics = isGoethe ? null : statistics?.[scope.level];
+          const isAvailable = !isGoethe || card.key === "tips" || card.key === "writing";
+          const levelStatistics = isGoethe
+            ? statistics?.byExamType?.GOETHE?.[scope.level]
+            : statistics?.[scope.level];
           const skillStatistics = levelStatistics?.skills?.[SKILL_STAT_KEYS[card.key]];
           const cardDescription = scope.level === "C1"
             ? C1_SKILL_CONTENT[card.key]
             : card.descriptionByLevel?.[scope.level] || card.description;
           const cardHref = isGoethe
-            ? card.key === "tips" ? `${examPreparationLevelPath(scope)}/tips` : null
+            ? card.key === "tips" ? `${examPreparationLevelPath(scope)}/tips`
+              : card.key === "writing" ? `${examPreparationLevelPath(scope)}/schreiben`
+              : null
             : card.key === "vocabulary"
             ? card.to
             : card.key === "sprachbausteine" && scope.level === "C1"

@@ -216,6 +216,37 @@ class ExamPreparationStatisticsApiTests(APITestCase):
         self.assertEqual(response.data["levels"]["B1"]["exercise_count"], 1)
         self.assertEqual(response.data["levels"]["B1"]["module_count"], 0)
 
+    def test_goethe_b1_statistics_only_include_open_modules(self):
+        for writing_part in (1, 2, 3):
+            base = ExerciseBase.objects.create(
+                exam_type="GOETHE",
+                level="B1",
+                skill="WRITING",
+                exercise_type="WRITING_PROMPT",
+                external_id=f"goethe-writing-{writing_part}",
+            )
+            WritingExercise.objects.create(
+                exercise_base=base,
+                content={"writing_part": writing_part},
+            )
+        ExerciseBase.objects.create(
+            exam_type="GOETHE",
+            level="B1",
+            skill="SPEAKING",
+            exercise_type="SPEAKING_TEIL1",
+            external_id="goethe-speaking-coming-soon",
+        )
+        self.client.force_authenticate(self.user)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        goethe_b1 = response.data["exam_types"]["GOETHE"]["B1"]
+        self.assertEqual(goethe_b1["module_count"], 1)
+        self.assertEqual(goethe_b1["exercise_count"], 3)
+        self.assertEqual(goethe_b1["skills"]["WRITING"], {"exercise_count": 3, "type_count": 3})
+        self.assertEqual(goethe_b1["skills"]["SPEAKING"], {"exercise_count": 0, "type_count": 0})
+
     def test_statistics_requires_authentication(self):
         response = self.client.get(self.url)
 

@@ -198,10 +198,46 @@
   padding: 1rem 1.25rem 1.2rem;
 }
 
+.writing-detail-request-panel--email > p.writing-detail-translation-zh {
+  margin-top: -0.5rem;
+  padding: 0 1.25rem 1.2rem;
+}
+
 .writing-detail-request-panel--announcement {
   border-color: #e5dac8;
   padding: 1rem;
   background: #f2eadc;
+}
+
+.writing-detail-request-panel--context {
+  background: #ffffff;
+}
+
+.writing-detail-request-panel--context .writing-detail-request-panel__heading {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.writing-detail-task-card--guestbook {
+  overflow: hidden;
+  border-color: #d7dce5;
+  background: #f7f8fb;
+}
+
+.writing-detail-task-card--guestbook h2 {
+  margin: -1.15rem -1.1rem 1rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid #d7dce5;
+  background: #e9edf4;
+  color: #2f3b4e;
+  font-size: 1.05rem;
+}
+
+.writing-detail-task-card--guestbook [data-exam-annotation-region] {
+  padding: 0.95rem 1rem;
+  border: 1px solid #e0e4eb;
+  border-radius: 0.75rem;
+  background: #ffffff;
 }
 
 .writing-detail-request-panel__announcement-sheet {
@@ -331,6 +367,36 @@
   margin: 0;
 }
 
+.writing-detail-review-card__actions,
+.writing-detail-task-card__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.writing-detail-task-card__heading {
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+
+.writing-detail-task-card__heading h2 {
+  margin: 0;
+}
+
+.writing-detail-task-card--guestbook .writing-detail-task-card__heading {
+  margin: -1.15rem -1.1rem 1rem;
+  padding: 0.55rem 0.75rem 0.55rem 1.1rem;
+  border-bottom: 1px solid #d7dce5;
+  background: #e9edf4;
+}
+
+.writing-detail-task-card--guestbook .writing-detail-task-card__heading h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .writing-detail-review-card__exampleHeading {
   min-width: 0;
 }
@@ -348,9 +414,32 @@
   border: 1px solid #d7dce3;
   border-radius: 1rem;
   padding: 1rem;
-  resize: vertical;
+  resize: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font: inherit;
   line-height: 1.7;
+}
+
+@media (min-width: 991px) {
+  .writing-detail-workspace--matched {
+    align-items: stretch;
+  }
+
+  .writing-detail-workspace--matched .writing-detail-input-card {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .writing-detail-workspace--matched .writing-detail-textarea {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 0;
+  }
 }
 
 .writing-detail-input-card--long {
@@ -364,7 +453,14 @@
 }
 
 .writing-detail-review-card--user {
+  min-width: 0;
   background: rgba(207, 99, 39, 0.06);
+}
+
+.writing-detail-review-card--user p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .writing-detail-review-card--example {
@@ -584,6 +680,10 @@
   .writing-detail-request-panel--email .writing-detail-request-panel__body {
     padding: 1rem;
   }
+
+  .writing-detail-task-card--guestbook h2 {
+    margin: -1.15rem -1.1rem 1rem;
+  }
 }
 
 @media (max-width: 560px) {
@@ -602,6 +702,10 @@
   }
 
   .writing-detail-request-panel--announcement {
+    padding: 0.85rem;
+  }
+
+  .writing-detail-task-card--guestbook [data-exam-annotation-region] {
     padding: 0.85rem;
   }
 
@@ -704,4 +808,12 @@
   .writing-detail-vocabulary__cards { grid-template-columns: minmax(0, 1fr); }
 }
 .writing-detail-b1-examples { display: grid; gap: 1rem; }
-.writing-detail-translation-zh { margin: .65rem 0 0; color: #58645f; font-size: .95rem; line-height: 1.7; }
+.writing-detail-translation-zh,
+.writing-detail-request-panel p.writing-detail-translation-zh,
+.writing-detail-task-card p.writing-detail-translation-zh,
+.writing-detail-review-card p.writing-detail-translation-zh {
+  margin: .65rem 0 0;
+  color: #58645f;
+  font-size: .95rem;
+  line-height: 1.7;
+}

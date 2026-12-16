@@ -34,6 +34,16 @@ describe("exercise list scope requests", () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
+  it("allows the writing API to request Goethe B1 without opening other exercise APIs", async () => {
+    const goetheB1 = { examType: "GOETHE", level: "B1", levelPath: "b1" };
+
+    await fetchWritingExercises(goetheB1);
+
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/writing-exercises/?exam_type=GOETHE&level=B1",
+    ));
+  });
+
   it.each([
     [() => fetchListeningExerciseDetail(11, b2), "/listening-exercises/11/?exam_type=TELC&level=B2"],
     [() => fetchReadingTitleMatchingExerciseDetail(12, b2), "/reading-title-matching-exercises/12/?exam_type=TELC&level=B2"],

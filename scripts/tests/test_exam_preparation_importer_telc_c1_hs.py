@@ -492,7 +492,7 @@ class C1ImporterDatabaseTests(DjangoTestCase):
         self.assertEqual(importer.import_workbook(path), 1)
         exercise = WritingExercise.objects.get(exercise_base__external_id="46", exercise_base__level="C1")
         self.assertEqual(exercise.time_limit_minutes, 70)
-        self.assertEqual(exercise.words_limit, 350)
+        self.assertEqual(exercise.words_limit, "350")
         self.assertEqual(len(exercise.content["quotes"]), 2)
         self.assertEqual(exercise.content["quotes"][0]["translation_zh"], "引语甲")
         self.assertEqual(len(exercise.content["vocabulary_pages"][0]["entries"]), 12)

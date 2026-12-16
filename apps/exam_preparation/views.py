@@ -122,8 +122,8 @@ class ExamPreparationStatisticsAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        levels = {
-            level: {
+        def blank_statistics():
+            return {
                 "exercise_count": 0,
                 "module_count": 0,
                 "guide_count": 0,
@@ -133,8 +133,8 @@ class ExamPreparationStatisticsAPIView(APIView):
                 },
                 "types": {exercise_type: 0 for exercise_type, _ in ExerciseBase.ExerciseType.choices},
             }
-            for level in ("B1", "B2", "C1")
-        }
+
+        levels = {level: blank_statistics() for level in ("B1", "B2", "C1")}
 
         exercise_queryset = ExerciseBase.objects.filter(
             exam_type="TELC",
@@ -171,7 +171,39 @@ class ExamPreparationStatisticsAPIView(APIView):
         for level, skills in skills_with_data.items():
             levels[level]["module_count"] = len(skills) + int(levels[level]["guide_count"] > 0)
 
-        return Response({"levels": levels})
+        goethe_b1 = blank_statistics()
+        goethe_rows = ExerciseBase.objects.filter(
+            exam_type="GOETHE",
+            level="B1",
+            skill=ExerciseBase.Skill.WRITING,
+        ).values("skill", "exercise_type").annotate(count=Count("id"))
+        for row in goethe_rows:
+            exercise_type = row["exercise_type"]
+            count = row["count"]
+            goethe_b1["exercise_count"] += count
+            goethe_b1["skills"][ExerciseBase.Skill.WRITING]["exercise_count"] += count
+            if exercise_type in type_keys:
+                goethe_b1["types"][exercise_type] += count
+
+        goethe_writing_part_count = WritingExercise.objects.filter(
+            exercise_base__exam_type="GOETHE",
+            exercise_base__level="B1",
+        ).exclude(
+            content__writing_part__isnull=True,
+        ).values("content__writing_part").distinct().count()
+        goethe_b1["skills"][ExerciseBase.Skill.WRITING]["type_count"] = goethe_writing_part_count
+
+        for scopes in guide_scopes:
+            if isinstance(scopes, list) and "GOETHE B1" in scopes:
+                goethe_b1["guide_count"] += 1
+
+        # Tips are editorial content and are not counted as an exercise module.
+        goethe_b1["module_count"] = 1
+
+        return Response({
+            "levels": levels,
+            "exam_types": {"GOETHE": {"B1": goethe_b1}},
+        })
 
 
 class BaseExamPreparationViewSet(ModelViewSet):

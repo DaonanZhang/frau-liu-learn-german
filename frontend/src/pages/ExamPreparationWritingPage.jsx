@@ -1,15 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { fetchWritingExercises } from "../api/exam_preparation/writingExercises.js";
 import { useAuth } from "../api/auth/useAuth.js";
 import { showExamPreparationPurchasePrompt } from "../utils/examPreparationTrial.js";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationScope } from "../utils/examPreparationScope.js";
 import { isTelcC1Writing, writingCardContent, writingWordLimitLabel } from "./writingDisplay.js";
 import ExamPreparationCountMeta from "../components/examPreparation/ExamPreparationCountMeta.jsx";
 import "./ExamPreparationWritingPage.css";
 
+const GOETHE_WRITING_PARTS = [
+  { part: 1, title: "Private E-Mail", description: "根据情境完成一封私人邮件。" },
+  { part: 2, title: "Meinung äußern", description: "在 Gästebuch 中表达并说明自己的观点。" },
+  { part: 3, title: "Formelle E-Mail", description: "根据情境完成一封正式短邮件。" },
+];
+
 export default function ExamPreparationWritingPage() {
-  const scope = examPreparationScope(useParams().level);
+  const { examType, level, writingPart } = useParams();
+  const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const navigate = useNavigate();
   const { user } = useAuth();
   const [exercises, setExercises] = useState([]);
@@ -49,35 +56,79 @@ export default function ExamPreparationWritingPage() {
     return () => {
       aborted = true;
     };
-  }, [scope?.level]);
+  }, [scope]);
 
   if (!scope) return <Navigate to="/modules/exam-preparation" replace />;
+
+  const isGoethe = scope.examType === "GOETHE";
+  const selectedPart = writingPart ? Number(writingPart) : null;
+  if (isGoethe && writingPart && ![1, 2, 3].includes(selectedPart)) {
+    return <Navigate to={`${examPreparationLevelPath(scope)}/schreiben`} replace />;
+  }
+
+  const visibleExercises = isGoethe && selectedPart
+    ? exercises.filter((exercise) => Number(exercise?.content?.writing_part) === selectedPart)
+    : exercises;
+  const visibleExerciseCount = isGoethe && selectedPart ? visibleExercises.length : exerciseCount;
+  const showsGoethePartRouter = isGoethe && !selectedPart;
+  const backPath = selectedPart
+    ? `${examPreparationLevelPath(scope)}/schreiben`
+    : examPreparationLevelPath(scope);
+  const backLabel = selectedPart ? "← 返回写作部分" : "← 返回备考季";
 
   return (
     <div className="writing-page">
       <div className="writing-topbar">
-        <Link to={`/modules/exam-preparation/${scope.levelPath}`} className="writing-topbar__back">
-          ← 返回备考季
+        <Link to={backPath} className="writing-topbar__back">
+          {backLabel}
         </Link>
       </div>
 
       <section className="writing-hero">
         <div>
           <p className="writing-hero__eyebrow">Schreiben</p>
-          <h1 className="writing-hero__title">写作模块</h1>
+          <h1 className="writing-hero__title">
+            {selectedPart ? `Schreiben Teil ${selectedPart}` : "写作模块"}
+          </h1>
           <p className="writing-hero__copy">
-            {scope.level === "C1" ? "根据两条引语完成一篇不少于 350 词的文章，限时 70 分钟。" : "考试时间 30 分钟。根据朋友或机构发来的电子邮件完成回复，必须涵盖题目给出的 4 个提示要点（Leitpunkte），并注意书信格式、恰当语体与逻辑连贯性。"}
+            {scope.examType === "GOETHE"
+              ? "练习私人邮件、观点表达和正式短邮件三个部分。"
+              : scope.level === "C1" ? "根据两条引语完成一篇不少于 350 词的文章，限时 70 分钟。" : "考试时间 30 分钟。根据朋友或机构发来的电子邮件完成回复，必须涵盖题目给出的 4 个提示要点（Leitpunkte），并注意书信格式、恰当语体与逻辑连贯性。"}
           </p>
-          {!loading && !errorText ? <ExamPreparationCountMeta items={[{ value: exerciseCount, label: "道题目" }]} /> : null}
+          {!loading && !errorText ? <ExamPreparationCountMeta items={[{ value: visibleExerciseCount, label: "道题目" }]} /> : null}
         </div>
       </section>
 
       {loading ? <p className="writing-state">写作练习加载中...</p> : null}
       {errorText ? <p className="writing-state writing-state--error">{errorText}</p> : null}
 
-      {!loading && !errorText ? (
+      {!loading && !errorText && showsGoethePartRouter ? (
+        <section className="writing-part-grid" aria-label="Goethe B1 写作部分">
+          {GOETHE_WRITING_PARTS.map((part) => {
+            const count = exercises.filter(
+              (exercise) => Number(exercise?.content?.writing_part) === part.part,
+            ).length;
+            return (
+              <Link
+                key={part.part}
+                to={`${examPreparationLevelPath(scope)}/schreiben/teil/${part.part}`}
+                className="writing-part-card"
+              >
+                <span className="writing-part-card__eyebrow">Schreiben</span>
+                <h2 className="writing-part-card__title">Teil {part.part}</h2>
+                <strong className="writing-part-card__subtitle">{part.title}</strong>
+                <p className="writing-part-card__description">{part.description}</p>
+                <ExamPreparationCountMeta items={[{ value: count, label: "道题目" }]} />
+                <span className="writing-part-card__cta">进入 Teil {part.part}</span>
+              </Link>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {!loading && !errorText && !showsGoethePartRouter ? (
         <section className="writing-list-grid" aria-label="写作练习列表">
-          {exercises.map((exercise, index) => {
+          {visibleExercises.map((exercise, index) => {
             const { title, preview } = writingCardContent(exercise);
             const timeLimit = exercise?.time_limit_minutes ? `${exercise.time_limit_minutes} 分钟` : isTelcC1Writing(exercise) ? "70 分钟" : "不限时";
             const wordsLimit = writingWordLimitLabel(exercise);
@@ -90,7 +141,9 @@ export default function ExamPreparationWritingPage() {
                 <div className="writing-entry-card__top">
                   <div className="writing-entry-card__meta">
                     <div className="writing-entry-card__badges">
-                      <span className="writing-entry-card__chip">写作任务</span>
+                      <span className="writing-entry-card__chip">
+                        {exercise?.content?.writing_part ? `Teil ${exercise.content.writing_part}` : "写作任务"}
+                      </span>
                       {showFreeTrialBadge ? (
                         <span className="writing-entry-card__trial-badge" aria-label="免费试用">
                           免费试用
@@ -134,7 +187,7 @@ export default function ExamPreparationWritingPage() {
             ) : (
               <Link
                 key={exercise.id || index}
-                to={`/modules/exam-preparation/${scope.levelPath}/schreiben/${exercise.id}`}
+                to={`${examPreparationLevelPath(scope)}/schreiben/${exercise.id}`}
                 className={["writing-entry-card", isCompleted ? "writing-entry-card--completed" : ""].filter(Boolean).join(" ")}
               >
                 {cardContent}
@@ -144,7 +197,7 @@ export default function ExamPreparationWritingPage() {
         </section>
       ) : null}
 
-      {!loading && !errorText && exercises.length === 0 ? (
+      {!loading && !errorText && !showsGoethePartRouter && visibleExercises.length === 0 ? (
         <p className="writing-state">暂时还没有可用的写作练习。</p>
       ) : null}
     </div>

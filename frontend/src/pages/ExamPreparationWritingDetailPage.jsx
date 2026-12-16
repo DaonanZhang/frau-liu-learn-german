@@ -16,6 +16,7 @@ import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx
 import ExerciseFavoriteButton from "../components/examPreparation/ExerciseFavoriteButton.jsx";
 import WritingExerciseWorkspace, {
   StoredLineBreaks,
+  TranslationVisibilityIcon,
 } from "../components/examPreparation/WritingExerciseWorkspace.jsx";
 import {
   AnnotatableTextRegion,
@@ -24,7 +25,9 @@ import {
   useExamTextAnnotations,
 } from "../components/examPreparation/ExamTextAnnotations.jsx";
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
-import { isTelcB2Writing, isTelcC1Writing, writingWordLimitLabel } from "./writingDisplay.js";
+import { writingWordLimitLabel } from "./writingDisplay.js";
+import { resolveWritingTemplate } from "./writingTemplates.js";
+import { examPreparationLevelPath } from "../utils/examPreparationScope.js";
 import "./ExamPreparationWritingDetailPage.css";
 
 function formatTime(totalSeconds) {
@@ -75,9 +78,57 @@ function WritingResetAction({ onReset }) {
   );
 }
 
+function WritingExampleCard({
+  example,
+  index,
+  total,
+  isFavorited,
+  favoritePending,
+  onToggleFavorite,
+  showTranslation = true,
+  toggleTranslation = false,
+}) {
+  const [translationVisible, setTranslationVisible] = useState(!toggleTranslation);
+  const title = total > 1 ? `Mustertext ${index + 1}` : "Mustertext";
+  return (
+    <article className="writing-detail-review-card writing-detail-review-card--example">
+      <div className="writing-detail-review-card__titleRow">
+        <div className="writing-detail-review-card__exampleHeading">
+          <h2>{title}</h2>
+          {example.note ? <AnnotatableTextRegion as="span" regionId={`explanation:${example.id}`}>{example.note}</AnnotatableTextRegion> : null}
+        </div>
+        <div className="writing-detail-review-card__actions">
+          {toggleTranslation && showTranslation && example.translation_zh ? (
+            <button
+              type="button"
+              className="writing-detail-translation-toggle"
+              aria-label={`${translationVisible ? "隐藏" : "显示"} ${title} 中文翻译`}
+              title="翻译"
+              aria-pressed={translationVisible}
+              onClick={() => setTranslationVisible((visible) => !visible)}
+            >
+              <TranslationVisibilityIcon />
+            </button>
+          ) : null}
+          <ExerciseFavoriteButton
+            isFavorited={isFavorited}
+            pending={favoritePending}
+            onClick={onToggleFavorite}
+            label="收藏 Mustertext"
+          />
+        </div>
+      </div>
+      <AnnotatableTextRegion as="p" regionId={`reference-answer:${example.id}`}>
+        <StoredLineBreaks text={example.example_text} />
+      </AnnotatableTextRegion>
+      {showTranslation && translationVisible && example.translation_zh ? <p className="writing-detail-translation-zh">{example.translation_zh}</p> : null}
+    </article>
+  );
+}
+
 export default function ExamPreparationWritingDetailPage() {
-  const { exerciseId } = useParams();
-  const scope = examPreparationScope(useParams().level);
+  const { examType, exerciseId, level } = useParams();
+  const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const { user, reloadMe } = useAuth();
   const [exercise, setExercise] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -97,8 +148,9 @@ export default function ExamPreparationWritingDetailPage() {
   const guideTargetRefs = useRef([]);
   const guideDialogRef = useRef(null);
   const guideInitializationKeyRef = useRef("");
-  const isTelcB2 = isTelcB2Writing(exercise);
-  const isTelcC1 = isTelcC1Writing(exercise);
+  const writingTemplate = exercise ? resolveWritingTemplate(exercise) : null;
+  const isTelcB2 = writingTemplate?.key === "announcement";
+  const isTelcC1 = writingTemplate?.key === "quotes";
   const guideSeenField = isTelcB2
     ? "has_seen_b2_schreiben_guide"
     : "has_seen_schreiben_guide";
@@ -162,7 +214,7 @@ export default function ExamPreparationWritingDetailPage() {
     return () => {
       aborted = true;
     };
-  }, [exerciseId]);
+  }, [exerciseId, scope]);
 
   useEffect(() => {
     if (!timerStarted || remainingSeconds <= 0) {
@@ -217,9 +269,7 @@ export default function ExamPreparationWritingDetailPage() {
   }, [guideStep]);
 
   const wordCount = useMemo(() => countWords(draftText), [draftText]);
-  const wordTargetLabel = isTelcB2 || isTelcC1
-    ? writingWordLimitLabel(exercise)
-    : `${exercise?.words_limit || 80} 词`;
+  const wordTargetLabel = writingWordLimitLabel(exercise);
   const exampleTexts = useMemo(
     () => (Array.isArray(exercise?.example_texts) ? exercise.example_texts : []),
     [exercise]
@@ -323,6 +373,10 @@ export default function ExamPreparationWritingDetailPage() {
   }
 
   const dictionaryCollectionKey = examDictionaryCollectionKey(exercise, scope);
+  const writingPart = Number(exercise?.content?.writing_part);
+  const writingBackPath = scope?.examType === "GOETHE" && [1, 2, 3].includes(writingPart)
+    ? `${examPreparationLevelPath(scope)}/schreiben/teil/${writingPart}`
+    : `${examPreparationLevelPath(scope)}/schreiben`;
   return (
     <ExamTextAnnotationProvider
       scope={exerciseAnnotationScope(exercise.exercise_base.exercise_type, exercise.id)}
@@ -332,7 +386,7 @@ export default function ExamPreparationWritingDetailPage() {
       <div className="writing-detail-page">
       <div className="writing-detail-shell">
         <div className="writing-detail-topbar">
-          <Link to={`/modules/exam-preparation/${scope?.levelPath || "b1"}/schreiben`} className="writing-detail-topbar__back">
+          <Link to={writingBackPath} className="writing-detail-topbar__back">
             ← 返回写作模块
           </Link>
           <span className="writing-detail-topbar__meta">
@@ -363,6 +417,7 @@ export default function ExamPreparationWritingDetailPage() {
 
         <WritingExerciseWorkspace
           exercise={exercise}
+          template={writingTemplate}
           isTelcB2={isTelcB2}
           isTelcC1={isTelcC1}
           value={draftText}
@@ -381,7 +436,7 @@ export default function ExamPreparationWritingDetailPage() {
           metaPanel={(
             <section className="writing-detail-meta-panel">
               <div className="writing-detail-meta-chip">
-                {isTelcB2 || isTelcC1 ? wordTargetLabel : `最多 ${wordTargetLabel}`}
+                {writingTemplate.wordLimitMode === "literal" ? wordTargetLabel : isTelcB2 || isTelcC1 ? wordTargetLabel : `最多 ${wordTargetLabel}`}
               </div>
               <div className="writing-detail-meta-actions">
                 {isTelcB2 ? (
@@ -420,27 +475,19 @@ export default function ExamPreparationWritingDetailPage() {
           )}
         />
 
-        {!isTelcB2 && !isTelcC1 && exampleTexts.length ? (
+        {writingTemplate.examplesPlacement === "before-check" && exampleTexts.length ? (
           <section className="writing-detail-b1-examples" aria-label="范文及中文对照">
             {exampleTexts.map((example, index) => (
-              <article key={example.id} className="writing-detail-review-card writing-detail-review-card--example">
-                <div className="writing-detail-review-card__titleRow">
-                  <div className="writing-detail-review-card__exampleHeading">
-                    <h2>{exampleTexts.length > 1 ? `Mustertext ${index + 1}` : "Mustertext"}</h2>
-                    {example.note ? <AnnotatableTextRegion as="span" regionId={`explanation:${example.id}`}>{example.note}</AnnotatableTextRegion> : null}
-                  </div>
-                  <ExerciseFavoriteButton
-                    isFavorited={Boolean(exampleFavoriteById[example.id])}
-                    pending={Boolean(exampleFavoritePendingById[example.id])}
-                    onClick={() => toggleExampleFavorite(example.id)}
-                    label="收藏 Mustertext"
-                  />
-                </div>
-                <AnnotatableTextRegion as="p" regionId={`reference-answer:${example.id}`}>
-                  <StoredLineBreaks text={example.example_text} />
-                </AnnotatableTextRegion>
-                {example.translation_zh ? <p className="writing-detail-translation-zh">{example.translation_zh}</p> : null}
-              </article>
+              <WritingExampleCard
+                key={example.id}
+                example={example}
+                index={index}
+                total={exampleTexts.length}
+                isFavorited={Boolean(exampleFavoriteById[example.id])}
+                favoritePending={Boolean(exampleFavoritePendingById[example.id])}
+                onToggleFavorite={() => toggleExampleFavorite(example.id)}
+                toggleTranslation={writingTemplate.translationMode === "toggle"}
+              />
             ))}
           </section>
         ) : null}
@@ -459,30 +506,18 @@ export default function ExamPreparationWritingDetailPage() {
               <p><StoredLineBreaks text={draftText} fallback="你还没有输入内容。" /></p>
             </article>
 
-            {(isTelcB2 || isTelcC1 ? exampleTexts : []).map((example, index) => (
-              <article key={example.id} className="writing-detail-review-card writing-detail-review-card--example">
-                <div className="writing-detail-review-card__titleRow">
-                  <div className="writing-detail-review-card__exampleHeading">
-                    <h2>
-                      {exampleTexts.length > 1 ? `Mustertext ${index + 1}` : "Mustertext"}
-                    </h2>
-                    {example.note ? (
-                      <AnnotatableTextRegion as="span" regionId={`explanation:${example.id}`}>
-                        {example.note}
-                      </AnnotatableTextRegion>
-                    ) : null}
-                  </div>
-                  <ExerciseFavoriteButton
-                    isFavorited={Boolean(exampleFavoriteById[example.id])}
-                    pending={Boolean(exampleFavoritePendingById[example.id])}
-                    onClick={() => toggleExampleFavorite(example.id)}
-                    label="收藏 Mustertext"
-                  />
-                </div>
-                <AnnotatableTextRegion as="p" regionId={`reference-answer:${example.id}`}>
-                  <StoredLineBreaks text={example.example_text} />
-                </AnnotatableTextRegion>
-              </article>
+            {(writingTemplate.examplesPlacement === "after-check" ? exampleTexts : []).map((example, index) => (
+              <WritingExampleCard
+                key={example.id}
+                example={example}
+                index={index}
+                total={exampleTexts.length}
+                isFavorited={Boolean(exampleFavoriteById[example.id])}
+                favoritePending={Boolean(exampleFavoritePendingById[example.id])}
+                onToggleFavorite={() => toggleExampleFavorite(example.id)}
+                showTranslation={writingTemplate.key === "email" || writingTemplate.translationMode === "toggle"}
+                toggleTranslation={writingTemplate.translationMode === "toggle"}
+              />
             ))}
           </section>
         ) : null}

@@ -33,6 +33,7 @@ function wordCount(text) {
 
 export default function WritingExerciseWorkspace({
   exercise,
+  template,
   isTelcB2,
   isTelcC1 = false,
   showTranslations = true,
@@ -52,39 +53,83 @@ export default function WritingExerciseWorkspace({
   inputHeaderAction = null,
 }) {
   const [hiddenQuoteTranslations, setHiddenQuoteTranslations] = useState({});
+  const presentation = template || {
+    requestLayout: isTelcC1 ? "none" : isTelcB2 ? "announcement" : "email",
+    requestHeading: isTelcB2 ? "Aushang" : "E-Mail",
+    requestRecipient: "An: Prüfende",
+    taskLayout: isTelcC1 ? "c1" : "default",
+    taskHeading: "写作要求",
+    showQuotes: isTelcC1,
+    showVocabulary: isTelcC1,
+    longInput: isTelcB2,
+  };
+  const usesAnnouncement = presentation.requestLayout === "announcement";
+  const usesQuotes = presentation.showQuotes;
+  const usesTranslationToggles = presentation.translationMode === "toggle";
+  const [visibleTranslations, setVisibleTranslations] = useState({});
+  const translationKey = (section) => `${exercise?.id || "exercise"}:${section}`;
+  const isTranslationVisible = (section) => showTranslations && (
+    !usesTranslationToggles || Boolean(visibleTranslations[translationKey(section)])
+  );
+  const translationToggle = (section, label, translation) => {
+    if (!usesTranslationToggles || !showTranslations || !translation) return null;
+    const key = translationKey(section);
+    const visible = Boolean(visibleTranslations[key]);
+    return (
+      <button
+        type="button"
+        className="writing-detail-translation-toggle"
+        aria-label={`${visible ? "隐藏" : "显示"} ${label} 中文翻译`}
+        title="翻译"
+        aria-pressed={visible}
+        onClick={() => setVisibleTranslations((current) => ({
+          ...current,
+          [key]: !current[key],
+        }))}
+      >
+        <TranslationVisibilityIcon />
+      </button>
+    );
+  };
+  const taskTranslation = exercise?.content?.task_translation_zh;
+  const requestTranslation = exercise?.content?.request_translation_zh;
   const taskCard = (
     <article
       ref={taskRef}
       className={[
         "writing-detail-task-card",
-        isTelcC1 ? "writing-detail-task-card--c1" : "",
+        presentation.taskLayout === "c1" ? "writing-detail-task-card--c1" : "",
+        presentation.taskLayout === "guestbook" ? "writing-detail-task-card--guestbook" : "",
         taskClassName,
       ].filter(Boolean).join(" ")}
     >
-      <h2>写作要求</h2>
+      {usesTranslationToggles && taskTranslation ? (
+        <div className="writing-detail-task-card__heading">
+          <h2>{presentation.taskHeading}</h2>
+          {translationToggle("task", presentation.taskHeading, taskTranslation)}
+        </div>
+      ) : <h2>{presentation.taskHeading}</h2>}
       <AnnotatableTextRegion as="p" regionId={promptRegionId}>
         <StoredLineBreaks text={exercise?.task_text} fallback="请根据题目要求完成写作。" />
       </AnnotatableTextRegion>
-      {showTranslations && !isTelcB2 && !isTelcC1 && exercise?.content?.task_translation_zh ? <p className="writing-detail-translation-zh">{exercise.content.task_translation_zh}</p> : null}
+      {isTranslationVisible("task") && !usesAnnouncement && !usesQuotes && taskTranslation ? <p className="writing-detail-translation-zh">{taskTranslation}</p> : null}
     </article>
   );
 
   return (
     <div className="writing-detail-content">
-      {!isTelcC1 ? <section
+      {presentation.requestLayout !== "none" ? <section
         ref={requestRef}
         className={[
           "writing-detail-request-panel",
-          isTelcB2
-            ? "writing-detail-request-panel--announcement"
-            : "writing-detail-request-panel--email",
+          `writing-detail-request-panel--${presentation.requestLayout}`,
           requestClassName,
         ].filter(Boolean).join(" ")}
       >
-        {isTelcB2 ? (
+        {usesAnnouncement ? (
           <>
             <div className="writing-detail-request-panel__announcement-title">
-              <h2>Aushang</h2>
+              <h2>{presentation.requestHeading}</h2>
             </div>
             <div className="writing-detail-request-panel__announcement-sheet">
               <span className="writing-detail-request-panel__notice-pin" aria-hidden="true">📌</span>
@@ -93,23 +138,35 @@ export default function WritingExerciseWorkspace({
               </AnnotatableTextRegion>
             </div>
           </>
-        ) : (
+        ) : presentation.requestLayout === "email" ? (
           <>
             <div className="writing-detail-request-panel__heading">
-              <h2>E-Mail</h2>
+              <h2>{presentation.requestHeading}</h2>
+              {translationToggle("request", presentation.requestHeading, requestTranslation)}
             </div>
-            <div className="writing-detail-request-panel__recipient">An: Prüfende</div>
+            <div className="writing-detail-request-panel__recipient">{presentation.requestRecipient}</div>
             <AnnotatableTextRegion className="writing-detail-request-panel__body" as="p" regionId={requestRegionId}>
               <StoredLineBreaks text={exercise?.request_text} fallback="请阅读题目要求并完成写作。" />
             </AnnotatableTextRegion>
-            {showTranslations && !isTelcB2 && !isTelcC1 && exercise?.content?.request_translation_zh ? <p className="writing-detail-translation-zh">{exercise.content.request_translation_zh}</p> : null}
+            {isTranslationVisible("request") && requestTranslation ? <p className="writing-detail-translation-zh">{requestTranslation}</p> : null}
+          </>
+        ) : (
+          <>
+            <div className="writing-detail-request-panel__heading">
+              <h2>{presentation.requestHeading}</h2>
+              {translationToggle("request", presentation.requestHeading, requestTranslation)}
+            </div>
+            <AnnotatableTextRegion className="writing-detail-request-panel__body" as="p" regionId={requestRegionId}>
+              <StoredLineBreaks text={exercise?.request_text} fallback="请阅读题目要求并完成写作。" />
+            </AnnotatableTextRegion>
+            {isTranslationVisible("request") && requestTranslation ? <p className="writing-detail-translation-zh">{requestTranslation}</p> : null}
           </>
         )}
       </section> : null}
 
-      {isTelcC1 ? taskCard : null}
+      {usesQuotes ? taskCard : null}
 
-      {isTelcC1 ? (
+      {usesQuotes ? (
         <section className="writing-detail-c1-quotes" aria-label="引语">
           {(Array.isArray(exercise?.content?.quotes) ? exercise.content.quotes : []).map((quote, index) => {
             const quoteTitle = `Zitate ${index + 1}`;
@@ -137,20 +194,24 @@ export default function WritingExerciseWorkspace({
         </section>
       ) : null}
 
-      {showVocabulary && isTelcC1 && Array.isArray(exercise?.content?.vocabulary_pages) && exercise.content.vocabulary_pages.length ? (
+      {showVocabulary && presentation.showVocabulary && Array.isArray(exercise?.content?.vocabulary_pages) && exercise.content.vocabulary_pages.length ? (
         <VocabularyPages pages={exercise.content.vocabulary_pages} />
       ) : null}
 
       {metaPanel}
 
-      <section className={`writing-detail-workspace${isTelcC1 ? " writing-detail-workspace--c1" : ""}`}>
-        {!isTelcC1 ? taskCard : null}
+      <section className={[
+        "writing-detail-workspace",
+        usesQuotes ? "writing-detail-workspace--c1" : "",
+        presentation.taskLayout === "guestbook" ? "writing-detail-workspace--matched" : "",
+      ].filter(Boolean).join(" ")}>
+        {!usesQuotes ? taskCard : null}
 
         <article
           ref={inputRef}
           className={[
             "writing-detail-input-card",
-            isTelcB2 ? "writing-detail-input-card--long" : "",
+            presentation.longInput ? "writing-detail-input-card--long" : "",
             inputClassName,
           ].filter(Boolean).join(" ")}
         >
@@ -161,6 +222,7 @@ export default function WritingExerciseWorkspace({
           </div>
           <textarea
             className="writing-detail-textarea"
+            wrap="soft"
             value={value}
             onChange={onChange}
             disabled={disabled}

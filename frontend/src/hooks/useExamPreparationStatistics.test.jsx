@@ -24,6 +24,20 @@ describe("useExamPreparationStatistics", () => {
     expect(fetchExamPreparationStatistics).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps exam-type statistics alongside the legacy TELC level keys", async () => {
+    fetchExamPreparationStatistics.mockResolvedValue({
+      levels: { B1: { exercise_count: 7 } },
+      exam_types: { GOETHE: { B1: { exercise_count: 48 } } },
+    });
+
+    const { result } = renderHook(() => useExamPreparationStatistics());
+
+    await waitFor(() => expect(result.current).toEqual({
+      B1: { exercise_count: 7 },
+      byExamType: { GOETHE: { B1: { exercise_count: 48 } } },
+    }));
+  });
+
   it("keeps null when the request fails", async () => {
     fetchExamPreparationStatistics.mockRejectedValue(new Error("offline"));
 

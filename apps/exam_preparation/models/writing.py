@@ -12,7 +12,7 @@ class WritingExercise(models.Model):
     )
     request_text = models.TextField(blank=True, default="", verbose_name="request text")
     time_limit_minutes = models.PositiveIntegerField(null=True, blank=True, verbose_name="time limit in minutes")
-    words_limit = models.PositiveIntegerField(null=True, blank=True, verbose_name="word limit")
+    words_limit = models.CharField(max_length=128, blank=True, default="", verbose_name="word limit")
     task_text = models.TextField(blank=True, default="", verbose_name="task text")
     content = models.JSONField(default=dict, blank=True, verbose_name="exercise content")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="created at")

@@ -96,6 +96,10 @@ describe("exam preparation route migration", () => {
       "href",
       "/modules/exam-preparation/goethe/b1/tips",
     );
+    expect(screen.getByRole("link", { name: /Schreiben/ })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/schreiben",
+    );
   });
 
   it("renders tips with the level context and matching back link", () => {

@@ -116,6 +116,19 @@ describe("ExamPreparationWritingDetailPage text annotations", () => {
     );
   }
 
+  function renderGoethePage() {
+    return render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/schreiben/41"]}>
+        <Routes>
+          <Route
+            path="/modules/exam-preparation/:examType/:level/schreiben/:exerciseId"
+            element={<ExamPreparationWritingDetailPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
   it("registers the real writing scope and learning regions while excluding controls and draft input", async () => {
     renderPage();
 
@@ -206,6 +219,155 @@ describe("ExamPreparationWritingDetailPage text annotations", () => {
     expect(screen.getAllByText("0 词")).toHaveLength(1);
     expect(screen.getByRole("textbox").closest(".writing-detail-input-card--long")).toBeInTheDocument();
     expect(screen.queryByText("最多 150 词")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [1, "Private E-Mail", "An: Freund/Freundin"],
+    [3, "Formelle E-Mail", "An: Empfänger/in"],
+  ])("uses the shared email template for Goethe Teil %s", async (writingPart, heading, recipient) => {
+    fetchWritingExerciseDetail.mockResolvedValueOnce({
+      id: 41,
+      exercise_base: { external_id: `teil${writingPart}-001`, level: "B1", exam_type: "GOETHE", exercise_type: "WRITING_PROMPT" },
+      request_text: "Schreiben Sie eine E-Mail.",
+      task_text: "Bearbeiten Sie die Aufgabe.",
+      time_limit_minutes: writingPart === 1 ? 20 : 15,
+      words_limit: writingPart === 1 ? "c.a. 80 Wörter" : "c.a. 40 Wörter",
+      content: {
+        writing_part: writingPart,
+        request_translation_zh: "题目中文翻译",
+        task_translation_zh: "要求中文翻译",
+      },
+      example_texts: [],
+    });
+
+    renderGoethePage();
+
+    const emailHeading = await screen.findByRole("heading", { name: heading });
+    expect(emailHeading.closest(".writing-detail-request-panel")).toHaveClass("writing-detail-request-panel--email");
+    expect(screen.getByText(recipient)).toBeInTheDocument();
+    expect(screen.queryByText("题目中文翻译")).not.toBeInTheDocument();
+    expect(screen.queryByText("要求中文翻译")).not.toBeInTheDocument();
+    const requestTranslationToggle = screen.getByRole("button", { name: `显示 ${heading} 中文翻译` });
+    fireEvent.click(requestTranslationToggle);
+    expect(screen.getByText("题目中文翻译")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: `隐藏 ${heading} 中文翻译` }));
+    expect(screen.queryByText("题目中文翻译")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "显示 写作要求 中文翻译" }));
+    expect(screen.getByText("要求中文翻译")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "隐藏 写作要求 中文翻译" }));
+    expect(screen.queryByText("要求中文翻译")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "← 返回写作模块" })).toHaveAttribute(
+      "href",
+      `/modules/exam-preparation/goethe/b1/schreiben/teil/${writingPart}`,
+    );
+  });
+
+  it("renders Teil 1 exercise 010 as one exercise with two independent Mustertext cards", async () => {
+    fetchWritingExerciseDetail.mockResolvedValueOnce({
+      id: 41,
+      exercise_base: { external_id: "teil1-010", level: "B1", exam_type: "GOETHE", exercise_type: "WRITING_PROMPT" },
+      request_text: "Ihre Freundin schreibt Ihnen.",
+      task_text: "Antworten Sie auf die E-Mail.",
+      time_limit_minutes: 20,
+      words_limit: "c.a. 80 Wörter",
+      content: { writing_part: 1 },
+      example_texts: [
+        { id: 510, example_text: "Erster Mustertext für 010", translation_zh: "010 第一篇范文" },
+        { id: 511, example_text: "Zweiter Mustertext für 010", translation_zh: "010 第二篇范文" },
+      ],
+    });
+
+    renderGoethePage();
+
+    expect(await screen.findByRole("heading", { name: "Private E-Mail" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Mustertext 1" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Erster Mustertext für 010")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Meine Antwort" } });
+    fireEvent.click(screen.getByRole("button", { name: "Prüfen" }));
+
+    expect(await screen.findByRole("heading", { name: "Mustertext 1" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Mustertext 2" })).toBeInTheDocument();
+    expect(screen.getByText("Erster Mustertext für 010")).toBeInTheDocument();
+    expect(screen.getByText("Zweiter Mustertext für 010")).toBeInTheDocument();
+    expect(screen.queryByText("010 第一篇范文")).not.toBeInTheDocument();
+    expect(screen.queryByText("010 第二篇范文")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "显示 Mustertext 2 中文翻译" }));
+    expect(screen.queryByText("010 第一篇范文")).not.toBeInTheDocument();
+    expect(screen.getByText("010 第二篇范文")).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "收藏 Mustertext" })[1]);
+    await waitFor(() => expect(saveWritingExampleTextState).toHaveBeenLastCalledWith({
+      example_text: 511,
+      is_favorited: true,
+    }));
+  });
+
+  it("renders Goethe Teil 2 as a guestbook and keeps two examples separate", async () => {
+    fetchWritingExerciseDetail.mockResolvedValueOnce({
+      id: 41,
+      exercise_base: { external_id: "teil2-010", level: "B1", exam_type: "GOETHE", exercise_type: "WRITING_PROMPT" },
+      request_text: "Im Online-Gästebuch finden Sie folgende Meinung.",
+      task_text: "Gästebuch\nAnna\nIch finde das Thema wichtig.",
+      time_limit_minutes: 25,
+      words_limit: "c.a. 80 Wörter",
+      content: {
+        writing_part: 2,
+        request_translation_zh: "请阅读下面的情境。",
+        task_translation_zh: "请表达你的观点。",
+      },
+      example_texts: [
+        { id: 501, example_text: "Erster Mustertext", translation_zh: "第一篇范文" },
+        { id: 502, example_text: "Zweiter Mustertext", translation_zh: "第二篇范文" },
+      ],
+    });
+
+    renderGoethePage();
+
+    expect(await screen.findByRole("heading", { name: "Aufgabe" })).toBeInTheDocument();
+    const guestbookHeading = screen.getByRole("heading", { name: "Online-Gästebuch" });
+    expect(guestbookHeading.closest(".writing-detail-task-card")).toHaveClass("writing-detail-task-card--guestbook");
+    expect(screen.getByRole("textbox")).toHaveAttribute("wrap", "soft");
+    expect(screen.getByRole("textbox").closest(".writing-detail-workspace"))
+      .toHaveClass("writing-detail-workspace--matched");
+    expect(writingStyles).toMatch(/\.writing-detail-textarea\s*\{(?=[^}]*resize:\s*none)(?=[^}]*overflow-y:\s*auto)(?=[^}]*overflow-x:\s*hidden)(?=[^}]*white-space:\s*pre-wrap)(?=[^}]*overflow-wrap:\s*anywhere)(?=[^}]*word-break:\s*break-word)[^}]*\}/s);
+    expect(writingStyles).toMatch(/@media\s*\(min-width:\s*991px\)[\s\S]*?\.writing-detail-workspace--matched \.writing-detail-textarea\s*\{[^}]*flex:\s*1 1 0[^}]*min-height:\s*0[^}]*height:\s*0/s);
+    expect(screen.getByText("c.a. 80 Wörter")).toBeInTheDocument();
+    expect(screen.queryByText("最多 c.a. 80 Wörter")).not.toBeInTheDocument();
+    expect(screen.queryByText("请阅读下面的情境。")).not.toBeInTheDocument();
+    expect(screen.queryByText("请表达你的观点。")).not.toBeInTheDocument();
+    expect(screen.queryByText("第一篇范文")).not.toBeInTheDocument();
+    expect(screen.queryByText("第二篇范文")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "显示 Aufgabe 中文翻译" }));
+    expect(screen.getByText("请阅读下面的情境。")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "隐藏 Aufgabe 中文翻译" }));
+    expect(screen.queryByText("请阅读下面的情境。")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "显示 Online-Gästebuch 中文翻译" }));
+    expect(screen.getByText("请表达你的观点。")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "隐藏 Online-Gästebuch 中文翻译" }));
+    expect(screen.queryByText("请表达你的观点。")).not.toBeInTheDocument();
+
+    expect(screen.queryByRole("heading", { name: "Mustertext 1" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Erster Mustertext")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Meine Meinung" } });
+    fireEvent.click(screen.getByRole("button", { name: "Prüfen" }));
+
+    expect(await screen.findByRole("heading", { name: "Mustertext 1" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Mustertext 2" })).toBeInTheDocument();
+    expect(screen.getByText("Erster Mustertext")).toBeInTheDocument();
+    expect(screen.getByText("Zweiter Mustertext")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "显示 Mustertext 1 中文翻译" }));
+    expect(screen.getByText("第一篇范文")).toBeInTheDocument();
+    expect(screen.queryByText("第二篇范文")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "隐藏 Mustertext 1 中文翻译" }));
+    expect(screen.queryByText("第一篇范文")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "收藏 Mustertext" })[1]);
+    await waitFor(() => expect(saveWritingExampleTextState).toHaveBeenCalledWith({
+      example_text: 502,
+      is_favorited: true,
+    }));
   });
 
   it("shows the C1 quotations, 350-word target, 70-minute timer, and paged vocabulary", async () => {
@@ -419,7 +581,7 @@ describe("ExamPreparationWritingDetailPage text annotations", () => {
     expect(screen.getByRole("button", { name: /计时中：29:59/ })).toBeInTheDocument();
   });
 
-  it("keeps B1 sample and Chinese translations visible before and after checking, while Wiederholen clears the draft", async () => {
+  it("shows the TELC B1 Mustertext only after checking, while Wiederholen clears the draft", async () => {
     fetchWritingExerciseDetail.mockResolvedValue({
       id: 41,
       exercise_base: { external_id: "41", level: "B1", exam_type: "TELC", exercise_type: "WRITING" },
@@ -437,15 +599,22 @@ describe("ExamPreparationWritingDetailPage text annotations", () => {
 
     expect(await screen.findByText("请写一封电子邮件。")).toBeInTheDocument();
     expect(screen.getByText("请说明一个理由。")).toBeInTheDocument();
-    expect(screen.getByText("Liebe Anna, ich kann leider nicht kommen.")).toBeInTheDocument();
-    expect(screen.getByText("亲爱的安娜，很遗憾我不能来。")).toBeInTheDocument();
+    expect(screen.queryByText("Liebe Anna, ich kann leider nicht kommen.")).not.toBeInTheDocument();
+    expect(screen.queryByText("亲爱的安娜，很遗憾我不能来。")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Liebe Anna" } });
+    const continuousAnswer = "SehrLangeAntwortOhneLeerzeichenDieTrotzdemInnerhalbDerKarteUmgebrochenWerdenMuss";
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: continuousAnswer } });
     fireEvent.click(screen.getByRole("button", { name: "Prüfen" }));
-    expect(screen.getByRole("textbox")).toHaveValue("Liebe Anna");
+    expect(screen.getByRole("textbox")).toHaveValue(continuousAnswer);
+    expect(document.querySelector(".writing-detail-review-card--user p")).toHaveTextContent(continuousAnswer);
+    expect(writingStyles).toMatch(/\.writing-detail-review-card--user\s*\{(?=[^}]*min-width:\s*0)[^}]*\}/s);
+    expect(writingStyles).toMatch(/\.writing-detail-review-card--user p\s*\{(?=[^}]*white-space:\s*pre-wrap)(?=[^}]*overflow-wrap:\s*anywhere)(?=[^}]*word-break:\s*break-word)[^}]*\}/s);
+    expect(await screen.findByText("Liebe Anna, ich kann leider nicht kommen.")).toBeInTheDocument();
+    expect(screen.getByText("亲爱的安娜，很遗憾我不能来。")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Wiederholen" }));
     expect(screen.getByRole("textbox")).toHaveValue("");
-    expect(screen.getByText("亲爱的安娜，很遗憾我不能来。")).toBeInTheDocument();
+    expect(screen.queryByText("Liebe Anna, ich kann leider nicht kommen.")).not.toBeInTheDocument();
+    expect(screen.queryByText("亲爱的安娜，很遗憾我不能来。")).not.toBeInTheDocument();
   });
 
   it("keeps the existing guide interactive without registering its controls", async () => {

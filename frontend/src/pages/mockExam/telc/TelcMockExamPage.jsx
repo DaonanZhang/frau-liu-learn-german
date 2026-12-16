@@ -23,6 +23,7 @@ import PresentationNotesContent from "../../../components/examPreparation/Presen
 import SpeakerMatchingExercise from "../../../components/examPreparation/SpeakerMatchingExercise.jsx";
 import ReadingAdMatchingWorkspace from "../../../components/examPreparation/ReadingAdMatchingWorkspace.jsx";
 import WritingExerciseWorkspace, { TranslationVisibilityIcon, VocabularyPages } from "../../../components/examPreparation/WritingExerciseWorkspace.jsx";
+import { resolveWritingTemplate } from "../../writingTemplates.js";
 import {
   AnnotatableTextRegion,
   ExamTextAnnotationProvider,
@@ -1069,6 +1070,10 @@ function ExercisePart({ partKey, exercise, answers, setAnswer, setAnswers, disab
       <>
         <WritingExerciseWorkspace
           exercise={exercise}
+          template={resolveWritingTemplate({
+            ...exercise,
+            exercise_base: { ...exercise.exercise_base, exam_type: "TELC", level: examLevel },
+          })}
           isTelcB2={isTelcB2}
           isTelcC1={isTelcC1}
           showTranslations={review}

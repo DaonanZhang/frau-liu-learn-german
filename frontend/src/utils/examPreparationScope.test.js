@@ -5,6 +5,7 @@ import {
   examPreparationReturnPath,
   examPreparationScope,
   examPreparationScopeFromSearchParams,
+  shouldShowRealExamBadge,
 } from "./examPreparationScope.js";
 
 describe("examPreparationScope", () => {
@@ -20,6 +21,13 @@ describe("examPreparationScope", () => {
     expect(examPreparationScope("b1", "goethe"))
       .toEqual({ examType: "GOETHE", level: "B1", levelPath: "b1" });
     expect(examPreparationScope("b2", "goethe")).toBeNull();
+  });
+
+  it("never shows the real-exam badge for Goethe exercises", () => {
+    expect(shouldShowRealExamBadge({ exam_type: "GOETHE", is_real_exam: true })).toBe(false);
+    expect(shouldShowRealExamBadge({ exam_type: "Goethe", is_real_exam: true })).toBe(false);
+    expect(shouldShowRealExamBadge({ exam_type: "TELC", is_real_exam: true })).toBe(true);
+    expect(shouldShowRealExamBadge({ exam_type: "TELC", is_real_exam: false })).toBe(false);
   });
 
   it.each([undefined, "", "b3", "telc/b1"])("rejects invalid level %s", (level) => {

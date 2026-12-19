@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../api/auth/useAuth.js";
 import { showExamPreparationPurchasePrompt } from "../utils/examPreparationTrial.js";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import ExamPreparationCountMeta from "../components/examPreparation/ExamPreparationCountMeta.jsx";
 import "./ExerciseSelectionPage.css";
 
@@ -110,7 +110,7 @@ export default function ExerciseSelectionPage({
               buildCardTitle?.(exercise, index, scope) ||
               exercise?.exercise_base?.title?.trim() ||
               `Übung ${index + 1}`;
-            const isRealExam = Boolean(exercise?.exercise_base?.is_real_exam);
+            const isRealExam = shouldShowRealExamBadge(exercise?.exercise_base);
             const examType = exercise?.exercise_base?.exam_type?.trim();
             const isLocked = Boolean(exercise?.is_locked);
             const isCompleted = Boolean(exercise?.is_completed);

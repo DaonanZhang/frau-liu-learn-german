@@ -227,7 +227,7 @@ describe("ExamPreparationWritingDetailPage text annotations", () => {
   ])("uses the shared email template for Goethe Teil %s", async (writingPart, heading, recipient) => {
     fetchWritingExerciseDetail.mockResolvedValueOnce({
       id: 41,
-      exercise_base: { external_id: `teil${writingPart}-001`, level: "B1", exam_type: "GOETHE", exercise_type: "WRITING_PROMPT" },
+      exercise_base: { external_id: `teil${writingPart}-001`, level: "B1", exam_type: "GOETHE", exercise_type: "WRITING_PROMPT", is_real_exam: true },
       request_text: "Schreiben Sie eine E-Mail.",
       task_text: "Bearbeiten Sie die Aufgabe.",
       time_limit_minutes: writingPart === 1 ? 20 : 15,
@@ -245,6 +245,7 @@ describe("ExamPreparationWritingDetailPage text annotations", () => {
     const emailHeading = await screen.findByRole("heading", { name: heading });
     expect(emailHeading.closest(".writing-detail-request-panel")).toHaveClass("writing-detail-request-panel--email");
     expect(screen.getByText(recipient)).toBeInTheDocument();
+    expect(screen.queryByText("真题")).not.toBeInTheDocument();
     expect(screen.queryByText("题目中文翻译")).not.toBeInTheDocument();
     expect(screen.queryByText("要求中文翻译")).not.toBeInTheDocument();
     const requestTranslationToggle = screen.getByRole("button", { name: `显示 ${heading} 中文翻译` });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import {
   fetchReadingTitleMatchingExerciseDetail,
 } from "../api/exam_preparation/readingTitleMatching.js";
@@ -208,7 +208,7 @@ export default function ReadingTitleMatchingPage() {
           <div className="reading-title-hero__main">
             <h1 className="reading-title-hero__title">{heroTitle}</h1>
           </div>
-          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || exercise?.exercise_base?.is_real_exam ? (
+          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || shouldShowRealExamBadge(exercise?.exercise_base) ? (
             <div className="reading-title-hero__badges">
               {exercise?.exercise_base?.exam_type ? <span className="reading-title-hero__badge reading-title-hero__badge--exam-type">{exercise.exercise_base.exam_type}</span> : null}
               {exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty ? (
@@ -216,7 +216,7 @@ export default function ReadingTitleMatchingPage() {
                   难度：{exercise.exercise_base.level || scope?.level || exercise.exercise_base.difficulty}
                 </span>
               ) : null}
-              {exercise?.exercise_base?.is_real_exam ? (
+              {shouldShowRealExamBadge(exercise?.exercise_base) ? (
                 <span className="reading-title-hero__badge reading-title-hero__badge--real">
                   真题
                 </span>

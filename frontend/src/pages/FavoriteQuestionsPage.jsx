@@ -7,6 +7,7 @@ import {
 import {
   examPreparationFavoriteQuery,
   examPreparationScopeFromSearchParams,
+  shouldShowRealExamBadge,
 } from "../utils/examPreparationScope.js";
 import "./FavoriteQuestionsPage.css";
 
@@ -70,7 +71,7 @@ function FavoriteBadges({ question }) {
     <div className="favorite-question-card__badges">
       <span className={`favorite-question-card__skill ${skillMeta.className}`}>{skillMeta.label}</span>
       <span className="favorite-question-card__level">{question.level}</span>
-      {question.is_real_exam ? <span className="favorite-question-card__real">真题</span> : null}
+      {shouldShowRealExamBadge(question) ? <span className="favorite-question-card__real">真题</span> : null}
       {question.exam_type ? <span className="favorite-question-card__exam-type">{question.exam_type}</span> : null}
     </div>
   );

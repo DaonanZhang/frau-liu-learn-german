@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import {
+  examPreparationLevelPath,
+  examPreparationScope,
+  shouldShowRealExamBadge,
+} from "../utils/examPreparationScope.js";
 import { useAuth } from "../api/auth/index.js";
 import { updateMyProfile } from "../api/auth/profile.js";
 import {
@@ -27,7 +31,6 @@ import {
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
 import { writingWordLimitLabel } from "./writingDisplay.js";
 import { resolveWritingTemplate } from "./writingTemplates.js";
-import { examPreparationLevelPath } from "../utils/examPreparationScope.js";
 import "./ExamPreparationWritingDetailPage.css";
 
 function formatTime(totalSeconds) {
@@ -398,7 +401,7 @@ export default function ExamPreparationWritingDetailPage() {
           <div className="writing-detail-hero__title-group">
             <h1 className="writing-detail-hero__title">{heroTitle}</h1>
           </div>
-          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || exercise?.exercise_base?.is_real_exam ? (
+          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || shouldShowRealExamBadge(exercise?.exercise_base) ? (
             <div className="writing-detail-hero__badges">
               {exercise?.exercise_base?.exam_type ? <span className="writing-detail-hero__badge writing-detail-hero__badge--exam-type">{exercise.exercise_base.exam_type}</span> : null}
               {exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty ? (
@@ -406,7 +409,7 @@ export default function ExamPreparationWritingDetailPage() {
                   难度：{exercise.exercise_base.level || scope?.level || exercise.exercise_base.difficulty}
                 </span>
               ) : null}
-              {exercise?.exercise_base?.is_real_exam ? (
+              {shouldShowRealExamBadge(exercise?.exercise_base) ? (
                 <span className="writing-detail-hero__badge writing-detail-hero__badge--real">
                   真题
                 </span>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import {
   fetchListeningExerciseDetail,
 } from "../api/exam_preparation/listeningExercises.js";
@@ -505,7 +505,7 @@ export default function ListeningExercisePage({
             </p>
             <h1 className="listening-exercise-hero__title">{heroTitle}</h1>
           </div>
-          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || exercise?.exercise_base?.is_real_exam ? (
+          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || shouldShowRealExamBadge(exercise?.exercise_base) ? (
             <div className="listening-exercise-hero__badges">
               {exercise?.exercise_base?.exam_type ? <span className="listening-exercise-hero__badge listening-exercise-hero__badge--exam-type">{exercise.exercise_base.exam_type}</span> : null}
               {exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty ? (
@@ -513,7 +513,7 @@ export default function ListeningExercisePage({
                   难度：{exercise.exercise_base.level || scope?.level || exercise.exercise_base.difficulty}
                 </span>
               ) : null}
-              {exercise?.exercise_base?.is_real_exam ? (
+              {shouldShowRealExamBadge(exercise?.exercise_base) ? (
                 <span className="listening-exercise-hero__badge listening-exercise-hero__badge--real">
                   真题
                 </span>

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import {
   fetchClozeChoiceExerciseDetail,
 } from "../api/exam_preparation/clozeExercises.js";
@@ -304,7 +304,7 @@ export default function ClozeChoicePage() {
 
         <section className="cloze-hero">
           <h1 className="cloze-hero__title">{heroTitle}</h1>
-          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || exercise?.exercise_base?.is_real_exam ? (
+          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || shouldShowRealExamBadge(exercise?.exercise_base) ? (
             <div className="cloze-hero__badges">
               {exercise?.exercise_base?.exam_type ? <span className="cloze-hero__badge cloze-hero__badge--exam-type">{exercise.exercise_base.exam_type}</span> : null}
               {exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty ? (
@@ -312,7 +312,7 @@ export default function ClozeChoicePage() {
                   难度：{exercise.exercise_base.level || scope?.level || exercise.exercise_base.difficulty}
                 </span>
               ) : null}
-              {exercise?.exercise_base?.is_real_exam ? (
+              {shouldShowRealExamBadge(exercise?.exercise_base) ? (
                 <span className="cloze-hero__badge cloze-hero__badge--real">
                   真题
                 </span>

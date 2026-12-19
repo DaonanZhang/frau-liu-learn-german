@@ -9,6 +9,37 @@ vi.mock("../api/auth/useAuth.js", () => ({
 }));
 
 describe("ExerciseSelectionPage", () => {
+  it("hides the real-exam badge for Goethe while keeping it for TELC", async () => {
+    render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/b1/schreiben"]}>
+        <Routes>
+          <Route
+            path="/modules/exam-preparation/:level/schreiben"
+            element={(
+              <ExerciseSelectionPage
+                backTo="/modules/exam-preparation/b1"
+                backLabel="Zurück"
+                eyebrow="Schreiben"
+                title="Aufgaben"
+                description="Beschreibung"
+                fetchExercises={vi.fn().mockResolvedValue({ results: [
+                  { id: 1, exercise_base: { title: "Goethe", exam_type: "GOETHE", is_real_exam: true } },
+                  { id: 2, exercise_base: { title: "TELC", exam_type: "TELC", is_real_exam: true } },
+                ] })}
+                buildExerciseHref={(exercise) => `/exercise/${exercise.id}`}
+              />
+            )}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const goetheCard = (await screen.findByRole("heading", { name: "Goethe" })).closest(".exercise-selection-card");
+    const telcCard = screen.getByRole("heading", { name: "TELC" }).closest(".exercise-selection-card");
+    expect(goetheCard).not.toHaveTextContent("真题");
+    expect(telcCard).toHaveTextContent("真题");
+  });
+
   it("sorts completed exercises behind unfinished exercises and marks their cards", async () => {
     const results = [
       { id: 1, is_completed: true, exercise_base: { title: "Done" } },

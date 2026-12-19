@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import { fetchSpeakingTeilExerciseDetail } from "../api/exam_preparation/speakingExercises.js";
 import { fetchSpeakingTurnStates, saveSpeakingTurnState } from "../api/exam_preparation/userExerciseStates.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
@@ -767,7 +767,7 @@ export default function SpeakingTeilExercisePage({ teil }) {
       <header className="speaking-detail-hero">
         <p className="speaking-detail-hero__eyebrow">Sprechen · {taskTitle}</p>
         <div className="speaking-detail-hero__title-row"><h1>{base.title || taskTitle}</h1>{base.exam_type ? <span className="speaking-detail-title-badge">{base.exam_type}</span> : null}</div>
-        <div className="speaking-detail-badges"><span>{base.level || scope?.level}</span>{base.is_real_exam ? <span className="speaking-detail-badge--exam">真题</span> : null}</div>
+        <div className="speaking-detail-badges"><span>{base.level || scope?.level}</span>{shouldShowRealExamBadge(base) ? <span className="speaking-detail-badge--exam">真题</span> : null}</div>
       </header>
       <div className={isC1Telc ? `speaking-detail-c1-layout speaking-detail-c1-layout--teil-${teil}` : isB1Telc ? "speaking-detail-b1-layout" : undefined}>
       <section className={`speaking-detail-card speaking-detail-task${isC1Telc && [1, 2].includes(Number(teil)) ? " speaking-detail-task--c1-topic" : ""}`}>

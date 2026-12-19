@@ -28,6 +28,11 @@ export function examPreparationLevelPath(scope) {
   return `/modules/exam-preparation/${examTypePath}${normalized.levelPath}`;
 }
 
+export function shouldShowRealExamBadge(exerciseBase) {
+  return Boolean(exerciseBase?.is_real_exam)
+    && String(exerciseBase?.exam_type || "").trim().toUpperCase() !== GOETHE_EXAM_TYPE;
+}
+
 export function examPreparationScopeQuery(scope) {
   const normalized = examPreparationScope(scope?.level, scope?.examType);
   if (!normalized || scope?.examType !== EXAM_TYPE) return null;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import {
   fetchReadingUnderstandingExerciseDetail,
 } from "../api/exam_preparation/readingUnderstanding.js";
@@ -216,7 +216,7 @@ export default function ReadingUnderstandingPage() {
           <div className="reading-understanding-hero__main">
             <h1 className="reading-understanding-hero__title">{heroTitle}</h1>
           </div>
-          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || exercise?.exercise_base?.is_real_exam ? (
+          {exercise?.exercise_base?.exam_type || exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty || shouldShowRealExamBadge(exercise?.exercise_base) ? (
             <div className="reading-understanding-hero__badges">
               {exercise?.exercise_base?.exam_type ? <span className="reading-understanding-hero__badge reading-understanding-hero__badge--exam-type">{exercise.exercise_base.exam_type}</span> : null}
               {exercise?.exercise_base?.level || scope?.level || exercise?.exercise_base?.difficulty ? (
@@ -224,7 +224,7 @@ export default function ReadingUnderstandingPage() {
                   难度：{exercise.exercise_base.level || scope?.level || exercise.exercise_base.difficulty}
                 </span>
               ) : null}
-              {exercise?.exercise_base?.is_real_exam ? (
+              {shouldShowRealExamBadge(exercise?.exercise_base) ? (
                 <span className="reading-understanding-hero__badge reading-understanding-hero__badge--real">
                   真题
                 </span>

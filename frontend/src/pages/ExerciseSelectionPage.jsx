@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../api/auth/useAuth.js";
 import { showExamPreparationPurchasePrompt } from "../utils/examPreparationTrial.js";
@@ -21,8 +21,8 @@ export default function ExerciseSelectionPage({
   emptyMessage = "Zurzeit sind keine Aufgaben verfügbar.",
 }) {
   const navigate = useNavigate();
-  const { level } = useParams();
-  const scope = examPreparationScope(level);
+  const { examType, level } = useParams();
+  const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const { user } = useAuth();
   const [exercises, setExercises] = useState([]);
   const [exerciseCount, setExerciseCount] = useState(null);
@@ -77,7 +77,7 @@ export default function ExerciseSelectionPage({
     return () => {
       aborted = true;
     };
-  }, [fetchExercises, scope?.level, sortByExternalId]);
+  }, [fetchExercises, scope, sortByExternalId]);
 
   if (!scope) return <Navigate to="/modules/exam-preparation" replace />;
 

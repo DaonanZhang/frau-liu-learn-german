@@ -71,6 +71,21 @@
 .speaking-detail-state { padding: 1rem; border: 1px solid #dfe2e5; border-radius: 1rem; background: #fff; color: #5b6472; }
 .speaking-detail-state--error { color: #a33a3a; }
 .speaking-detail-introduction__text { margin: 0; color: #3f4955; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+.speaking-detail-goethe-presentation { display: flex; flex-direction: column; gap: 1rem; }
+.speaking-detail-goethe-presentation__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.speaking-detail-goethe-presentation__header h2 { margin: 0.25rem 0 0; }
+.speaking-detail-goethe-presentation__duration { flex: 0 0 auto; padding: 0.45rem 0.75rem; border: 1px solid #d8dfdc; border-radius: 999px; background: #f7faf8; color: #52615b; font-size: 0.82rem; font-weight: 800; }
+.speaking-detail-goethe-presentation__tabs { display: flex; justify-content: center; gap: 0.55rem; }
+.speaking-detail-goethe-presentation__tabs button { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; padding: 0; border: 1px solid #cbd9d4; border-radius: 50%; background: #fff; color: #486259; font: inherit; font-weight: 800; cursor: pointer; }
+.speaking-detail-goethe-presentation__tabs button.is-active { border-color: #2f6f5e; background: #2f6f5e; color: #fff; box-shadow: 0 7px 16px rgba(47, 111, 94, 0.22); }
+.speaking-detail-goethe-slide { width: min(100%, 58rem); margin: 0 auto; }
+.speaking-detail-goethe-slide__prompt { margin: 0 0 0.65rem; color: #42534d; font-weight: 800; line-height: 1.5; text-align: center; }
+.speaking-detail-goethe-slide__canvas { display: grid; min-height: 22rem; aspect-ratio: 16 / 9; place-items: center; padding: clamp(1.25rem, 4vw, 3.25rem); overflow: auto; border: 1px solid #d8d2c7; border-radius: 0.85rem; background: linear-gradient(145deg, #fffdfa 0%, #f6f1e8 100%); box-shadow: 0 18px 38px rgba(46, 52, 48, 0.12); }
+.speaking-detail-goethe-slide__canvas .presentation-notes-content { width: 100%; color: #293630; font-size: clamp(1.05rem, 2.1vw, 1.65rem); line-height: 1.65; overflow-wrap: anywhere; }
+.speaking-detail-goethe-presentation__example { width: min(100%, 58rem); margin: 0 auto; padding-top: 0.25rem; }
+.speaking-detail-goethe-presentation__example h3 { margin: 0 0 0.7rem; color: #2f6f5e; }
+.speaking-detail-goethe-follow-up h2 { margin-top: 0.2rem; }
+.speaking-detail-goethe-completion .speaking-detail-actions { margin-top: 0; }
 
 .speaking-dialogue-builder { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
 .speaking-dialogue-pools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -161,6 +176,12 @@
   .speaking-detail-carousel-nav button { min-width: 0; width: 100%; }
   .speaking-detail-carousel-nav--top { margin-bottom: 0.65rem; }
   .speaking-detail-section-nav { justify-content: flex-start; margin-right: -1.05rem; margin-left: -1.05rem; padding-right: 1.05rem; padding-left: 1.05rem; }
+  .speaking-detail-goethe-presentation__header { align-items: stretch; flex-direction: column; }
+  .speaking-detail-goethe-presentation__duration { align-self: flex-start; }
+  .speaking-detail-goethe-presentation__tabs { justify-content: flex-start; overflow-x: auto; padding-bottom: 0.2rem; }
+  .speaking-detail-goethe-presentation__tabs button { flex: 0 0 2.5rem; }
+  .speaking-detail-goethe-slide__canvas { min-height: 16rem; aspect-ratio: auto; padding: 1.1rem; }
+  .speaking-detail-goethe-slide__canvas .presentation-notes-content { font-size: 1rem; }
 }
 .speaking-detail-c1-layout--teil-1 {
   display: grid;

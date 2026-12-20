@@ -9,6 +9,34 @@ vi.mock("../api/auth/useAuth.js", () => ({
 }));
 
 describe("ExerciseSelectionPage", () => {
+  it("passes the Goethe B1 route scope to a reused exercise selection page", async () => {
+    const fetchExercises = vi.fn().mockResolvedValue({ results: [] });
+
+    render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/sprechen/teil-1"]}>
+        <Routes>
+          <Route
+            path="/modules/exam-preparation/:examType/:level/sprechen/teil-1"
+            element={(
+              <ExerciseSelectionPage
+                backTo="/modules/exam-preparation/goethe/b1"
+                backLabel="Zurück"
+                eyebrow="Sprechen"
+                title="Teil 1"
+                description="Beschreibung"
+                fetchExercises={fetchExercises}
+                buildExerciseHref={(exercise) => `/exercise/${exercise.id}`}
+              />
+            )}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Zurzeit sind keine Aufgaben verfügbar.")).toBeInTheDocument();
+    expect(fetchExercises).toHaveBeenCalledWith({ examType: "GOETHE", level: "B1", levelPath: "b1" });
+  });
+
   it("hides the real-exam badge for Goethe while keeping it for TELC", async () => {
     render(
       <MemoryRouter initialEntries={["/modules/exam-preparation/b1/schreiben"]}>

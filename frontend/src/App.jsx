@@ -63,7 +63,7 @@ import { fetchSpeakingTeilExercises } from "./api/exam_preparation/speakingExerc
 import { AuthProvider } from "./api/auth";
 import { useAuth } from "./api/auth/useAuth.js";
 import ModuleAccessGate from "./components/ModuleAccessGate.jsx";
-import { examPreparationScope } from "./utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationScope } from "./utils/examPreparationScope.js";
 
 export function examPreparationLevelHomeRoutes() {
   return [
@@ -101,6 +101,33 @@ function LegacyExamPreparationRedirect({ to }) {
 
 function InvalidExamPreparationRoute() {
   return <Navigate to="/modules/exam-preparation" replace />;
+}
+
+function SpeakingTeilSelectionPage({ teil }) {
+  return (
+    <ExerciseSelectionPage
+      backTo={(scope) => scope.examType === "GOETHE"
+        ? examPreparationLevelPath(scope)
+        : `${examPreparationLevelPath(scope)}/sprechen`}
+      backLabel="← Zurück zu Sprechen"
+      eyebrow="Sprechen"
+      title={(scope) => scope.level === "C1" ? ["Teil 1A", "Teil 1a + Teil 1b", "Teil 2"][teil - 1] : `Teil ${teil}`}
+      description={(scope) => scope.examType === "GOETHE" && teil === 2
+        ? "Präsentiere ein Thema Schritt für Schritt anhand von fünf Folien."
+        : examPreparationTypeDescription(
+          scope.examType === "GOETHE" && teil === 1 ? SPEAKING_TYPES[2] : SPEAKING_TYPES[teil - 1],
+          scope.level,
+        )}
+      fetchExercises={(scope) => fetchSpeakingTeilExercises(teil, scope)}
+      buildExerciseHref={(exercise, scope) => `${examPreparationLevelPath(scope)}/sprechen/teil-${teil}/${exercise.id}`}
+      buildCardTitle={teil === 1
+        ? (exercise, index, scope) => scope.examType === "GOETHE"
+          ? exercise?.exercise_base?.title?.trim() || `Übung ${index + 1}`
+          : `${exercise?.exercise_base?.title?.trim() || "Einander kennenlernen"} Beispiel ${index + 1}`
+        : undefined}
+      cardDescription="Öffne diese Aufgabe und sprich sie anhand der angegebenen Stichpunkte durch."
+    />
+  );
 }
 
 export function addExamPreparationLevelRoutes(routes) {
@@ -162,6 +189,95 @@ const router = createBrowserRouter([
       { path: "/modules/exam-preparation/:examType/:level/schreiben", element: <ExamPreparationWritingPage /> },
       { path: "/modules/exam-preparation/:examType/:level/schreiben/teil/:writingPart", element: <ExamPreparationWritingPage /> },
       { path: "/modules/exam-preparation/:examType/:level/schreiben/:exerciseId", element: <ExamPreparationWritingDetailPage /> },
+      { path: "/modules/exam-preparation/:examType/:level/sprechen/teil-1", element: <SpeakingTeilSelectionPage teil={1} /> },
+      { path: "/modules/exam-preparation/:examType/:level/sprechen/teil-1/:exerciseId", element: <SpeakingTeilExercisePage teil={1} /> },
+      { path: "/modules/exam-preparation/:examType/:level/sprechen/teil-2", element: <SpeakingTeilSelectionPage teil={2} /> },
+      { path: "/modules/exam-preparation/:examType/:level/sprechen/teil-2/:exerciseId", element: <SpeakingTeilExercisePage teil={2} /> },
+      { path: "/modules/exam-preparation/:examType/:level/lesen", element: <ExamPreparationReadingPage /> },
+      { path: "/modules/exam-preparation/:examType/:level/sprechen", element: <ExamPreparationSpeakingPage /> },
+      { path: "/modules/exam-preparation/:examType/:level/sprachbausteine", element: <ExamPreparationSprachbausteinePage /> },
+      {
+        path: "/modules/exam-preparation/:examType/:level/lesen/teil-1",
+        element: (
+          <ExerciseSelectionPage
+            backTo={(scope) => `${examPreparationLevelPath(scope)}/lesen`}
+            backLabel="← Zurück zu Lesen"
+            eyebrow="Lesen"
+            title="Teil 1"
+            description="Lies die Texte und entscheide, ob die Aussagen richtig oder falsch sind."
+            fetchExercises={(scope) => fetchReadingUnderstandingExercises(
+              scope,
+              { externalIdPrefix: "teil1-" },
+            )}
+            buildExerciseHref={(exercise, scope) => `${examPreparationLevelPath(scope)}/lesen/teil-1/${exercise.id}`}
+            cardDescription="Öffne diese Aufgabe und bearbeite die Aussagen zum Text."
+          />
+        ),
+      },
+      {
+        path: "/modules/exam-preparation/:examType/:level/lesen/teil-1/:exerciseId",
+        element: <ReadingUnderstandingPage backPath="lesen/teil-1" />,
+      },
+      {
+        path: "/modules/exam-preparation/:examType/:level/lesen/teil-5",
+        element: (
+          <ExerciseSelectionPage
+            backTo={(scope) => examPreparationLevelPath(scope)}
+            backLabel="← Zurück zu Goethe B1"
+            eyebrow="Lesen"
+            title="Teil 5"
+            description="Lies den Text und wähle für jede Aufgabe die passende Antwort."
+            fetchExercises={(scope) => fetchReadingUnderstandingExercises(
+              scope,
+              { externalIdPrefix: "teil5-" },
+            )}
+            buildExerciseHref={(exercise, scope) => `${examPreparationLevelPath(scope)}/lesen/teil-5/${exercise.id}`}
+            cardDescription="Öffne diese Aufgabe und beantworte die vier Fragen zum Text."
+          />
+        ),
+      },
+      {
+        path: "/modules/exam-preparation/:examType/:level/lesen/teil-5/:exerciseId",
+        element: <ReadingUnderstandingPage backPath="lesen/teil-5" />,
+      },
+      {
+        path: "/modules/exam-preparation/:examType/:level/sprachbausteine/cloze-choice",
+        element: (
+          <ExerciseSelectionPage
+            backTo={(scope) => `${examPreparationLevelPath(scope)}/sprachbausteine`}
+            backLabel="← Zurück zu Sprachbausteine"
+            eyebrow="Sprachbausteine"
+            title="Teil 1"
+            description={SPRACHBAUSTEINE_TYPES[0].description}
+            fetchExercises={fetchClozeChoiceExercises}
+            buildExerciseHref={(exercise, scope) => `${examPreparationLevelPath(scope)}/sprachbausteine/cloze-choice/${exercise.id}`}
+            cardDescription="Öffne diese Aufgabe und bearbeite die Lücken mit den vorgegebenen Optionen."
+          />
+        ),
+      },
+      {
+        path: "/modules/exam-preparation/:examType/:level/sprachbausteine/cloze-choice/:exerciseId",
+        element: <ClozeChoicePage />,
+      },
+      {
+        path: "/modules/exam-preparation/:examType/:level/sprachbausteine/cloze-matching",
+        element: (
+          <ExerciseSelectionPage
+            backTo={(scope) => `${examPreparationLevelPath(scope)}/sprachbausteine`}
+            backLabel="← Zurück zu Sprachbausteine"
+            eyebrow="Sprachbausteine"
+            title="Teil 2"
+            description={SPRACHBAUSTEINE_TYPES[1].description}
+            fetchExercises={fetchClozeMatchingExercises}
+            buildExerciseHref={(exercise, scope) => `${examPreparationLevelPath(scope)}/sprachbausteine/cloze-matching/${exercise.id}`}
+            cardDescription="Öffne diese Aufgabe und ordne die Ausdrücke den passenden Lücken zu."
+          />
+        ),
+      },
+      {
+        path: "/modules/exam-preparation/:examType/:level/sprachbausteine/cloze-matching/:exerciseId",
+        element: <ClozeMatchingPage />,
+      },
       { path: "/modules/exam-preparation/hoeren", element: <ExamPreparationListeningPage /> },
       { path: "/modules/exam-preparation/sprechen", element: <ExamPreparationSpeakingPage /> },
       { path: "/modules/exam-preparation/sprachbausteine", element: <ExamPreparationSprachbausteinePage /> },
@@ -361,21 +477,7 @@ const router = createBrowserRouter([
       ...[1, 2, 3].flatMap((teil) => [
         {
           path: `/modules/exam-preparation/sprechen/teil-${teil}`,
-          element: (
-            <ExerciseSelectionPage
-              backTo={(scope) => `/modules/exam-preparation/${scope.levelPath}/sprechen`}
-              backLabel="← Zurück zu Sprechen"
-              eyebrow="Sprechen"
-              title={(scope) => scope.level === "C1" ? ["Teil 1A", "Teil 1a + Teil 1b", "Teil 2"][teil - 1] : `Teil ${teil}`}
-              description={(scope) => examPreparationTypeDescription(SPEAKING_TYPES[teil - 1], scope.level)}
-              fetchExercises={(scope) => fetchSpeakingTeilExercises(teil, scope)}
-              buildExerciseHref={(exercise, scope) => `/modules/exam-preparation/${scope.levelPath}/sprechen/teil-${teil}/${exercise.id}`}
-              buildCardTitle={teil === 1
-                ? (exercise, index) => `${exercise?.exercise_base?.title?.trim() || "Einander kennenlernen"} Beispiel ${index + 1}`
-                : undefined}
-              cardDescription="Öffne diese Aufgabe und sprich sie anhand der angegebenen Stichpunkte durch."
-            />
-          ),
+          element: <SpeakingTeilSelectionPage teil={teil} />,
         },
         { path: `/modules/exam-preparation/sprechen/teil-${teil}/:exerciseId`, element: <SpeakingTeilExercisePage teil={teil} /> },
       ]),

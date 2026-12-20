@@ -36,6 +36,18 @@ TELC B2 uses isolated directories under
 `apps/exam_preparation/data/imports/telc/b2/<kind>/{raw,processed,failed}` and
 the dedicated `scripts/exam_preparation_importer_telc_b2.py` entry point.
 
+Goethe B1 uses the following isolated import trees:
+
+- `apps/exam_preparation/data/imports/goethe/b1/reading_teil1/{raw,processed,failed}`
+- `apps/exam_preparation/data/imports/goethe/b1/reading_teil5/{raw,processed,failed}`
+- `apps/exam_preparation/data/imports/goethe/b1/speaking_teil1/{raw,processed,failed}`
+- `apps/exam_preparation/data/imports/goethe/b1/speaking_teil2/{raw,processed,failed}`
+
+Run the matching `scripts/import_exam_preparation_goethe_b1_<kind>.py` entry
+point from the repository root. Each command preflights the complete batch
+before the first database write; if any workbook is invalid, it imports and
+moves nothing.
+
 ## Shared Database Meta
 
 All exercise types map their shared metadata into `ExerciseBase`.
@@ -158,6 +170,83 @@ folders as well as their root.
 All C1 workbooks require `考试类型=TELC`. The normal importer generates the
 speaking model audio through the existing helper; `--skip-speaking-audio`
 supports offline imports and validation without audio generation.
+
+## Goethe B1 Lesen Teil 1
+
+Accepted filenames are `reading_teil1_<ID>.xlsx` and
+`reading_teil1_<ID>.xlsm`. The filename, `meta.ID`, and every
+`exercise.exercise_id` must be numerically equal. The combined legacy value
+`考试类型=Goethe B1` is accepted for this source batch and is stored as
+`exam_type=GOETHE`, `level=B1`.
+
+The workbook must contain exactly `meta` and `exercise` sheets. `meta` requires
+`ID`, `Description`, `标题`, `文本`, `考试类型`, `Time`, and `是否真题`.
+`Description`, `标题`, `文本`, and `Time` must be non-empty, and the time must
+be 10 minutes. An optional `等级` column must contain `B1`.
+
+`exercise` requires `exercise_id`, `question_id`, `question`, `answer`,
+`is_correct`, and `explanation`. A workbook may omit the non-scored `Beispiel`
+row or leave its question and answer empty; an absent or empty example is not
+imported or displayed. A populated `Beispiel` must contain a question, one of
+the answers `Richtig` or `Falsch`, and be marked correct. Questions 1–6 must
+each have exactly the two options `Richtig` and `Falsch`, exactly one of which
+is correct. The database external ID is stored as `teil1-<zero-padded ID>` so
+future Goethe reading parts can reuse their numeric source IDs without
+overwriting Teil 1.
+
+## Goethe B1 Lesen Teil 5
+
+Accepted filenames are `reading_teil5_<ID>.xlsx` and `.xlsm`. The workbook
+must contain exactly `meta` and `exercise`. `meta` requires `ID`, `task`,
+`description`, `标题`, `文本`, `考试类型`, `Time`, and `是否真题`. `description`
+may be empty; `task`, `标题`, `文本`, and `Time` must be non-empty, and `Time`
+must be 10 minutes.
+
+Questions 1–4 must each contain exactly three non-empty options and exactly one
+correct option. The importer stores these in the existing reading-understanding
+models and uses external ID `teil5-<zero-padded ID>` to keep this bank separate
+from Goethe Lesen Teil 1.
+
+Run `scripts/import_exam_preparation_goethe_b1_reading_teil5.py` after placing
+the complete batch in `reading_teil5/raw`.
+
+## Goethe B1 Sprechen Teil 2
+
+The workbook contains exactly `meta`, `Folien`, and `example`. `meta` requires
+`ID`, `标题`, `题目`, `tag`, `考试类型`, `Dauer`, and `是否真题`. `Dauer` is stored
+as display text and is not used by audio generation.
+
+`Folien` must contain the ordered IDs `Folie_01` through `Folie_05`, each with
+non-empty `Folie_Description` and `Folie_content`. `example` must contain ten
+ordered rows: one for each Folie followed by five `Antwort/Frage` rows. Every
+row requires `Rolle`, `task`, and `example_text`.
+
+The importer reuses `SpeakingTeilExercise` with
+`content.format=goethe_b1_presentation`; it stores deterministic audio URLs for
+the existing Goethe B1 speaking audio directory. Run
+`scripts/import_exam_preparation_goethe_b1_speaking_teil2.py`. Add
+`--generate-speaking-audio` only when Azure should generate missing files
+during the import.
+
+## Goethe B1 Sprechen Teil 1
+
+Accepted filenames end with `Sprechen_Teil1_<ID>.xlsx` or `.xlsm`. The
+workbook contains exactly `meta` and `example`. `meta` requires `ID`, `标题`,
+`题目`, `Tasks`, `考试类型`, `Dauer`, and `是否真题`. `example` requires
+`exercise_id`, `Rolle`, `example_text`, and `example_translate`.
+
+Every example row must match `meta.ID`, use role `TN1` or `TN2`, and contain a
+non-empty German example. The importer stores this Goethe task as
+`SPEAKING_TEIL1` while reusing the existing B1 planning content structure and
+UI. Run `scripts/import_exam_preparation_goethe_b1_speaking_teil1.py`; add
+`--generate-speaking-audio` when the deterministic Teil 1 MP3 files are not
+already present.
+
+The current Goethe B1 Teil 1 product route displays the existing TELC B1
+`SPEAKING_TEIL3` bank through a frontend scope alias. Imported Goethe
+`SPEAKING_TEIL1` rows remain stored and are not deleted or overwritten, but
+they are not the current route's visible data source. Statistics use the same
+alias so the Goethe Teil 1 card count matches the displayed TELC Teil 3 list.
 
 ## TELC B2-specific formats
 

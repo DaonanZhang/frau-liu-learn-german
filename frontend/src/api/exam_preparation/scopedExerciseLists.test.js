@@ -34,14 +34,61 @@ describe("exercise list scope requests", () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it("allows the writing API to request Goethe B1 without opening other exercise APIs", async () => {
+  it("allows the implemented Goethe B1 exercise APIs to request the Goethe scope", async () => {
     const goetheB1 = { examType: "GOETHE", level: "B1", levelPath: "b1" };
 
     await fetchWritingExercises(goetheB1);
+    await fetchSpeakingTeilExercises(1, goetheB1);
+    await fetchSpeakingTeilExercises(2, goetheB1);
+    await fetchReadingUnderstandingExercises(goetheB1, { externalIdPrefix: "teil5-" });
+    await fetchClozeChoiceExercises(goetheB1);
+    await fetchClozeMatchingExercises(goetheB1);
 
     expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
       "/writing-exercises/?exam_type=GOETHE&level=B1",
     ));
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/speaking-teil-exercises/?exam_type=TELC&level=B1&exercise_base__exercise_type=SPEAKING_TEIL3",
+    ));
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/speaking-teil-exercises/?exam_type=GOETHE&level=B1&exercise_base__exercise_type=SPEAKING_TEIL2",
+    ));
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/reading-understanding-exercises/?exam_type=GOETHE&level=B1&external_id_prefix=teil5-",
+    ));
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/cloze-choice-exercises/?exam_type=GOETHE&level=B1",
+    ));
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/cloze-matching-exercises/?exam_type=GOETHE&level=B1",
+    ));
+  });
+
+  it("presents aliased TELC Teil 3 list rows as Goethe Teil 1 rows", async () => {
+    apiFetch.mockResolvedValueOnce({
+      count: 1,
+      results: [{
+        id: 19,
+        exercise_base: {
+          exam_type: "TELC",
+          level: "B1",
+          exercise_type: "SPEAKING_TEIL3",
+          title: "Gemeinsam etwas planen",
+        },
+      }],
+    });
+
+    const data = await fetchSpeakingTeilExercises(1, {
+      examType: "GOETHE", level: "B1", levelPath: "b1",
+    });
+
+    expect(data.count).toBe(1);
+    expect(data.results[0].exercise_base).toMatchObject({
+      exam_type: "GOETHE",
+      level: "B1",
+      exercise_type: "SPEAKING_TEIL1",
+      title: "Gemeinsam etwas planen",
+    });
   });
 
   it.each([
@@ -56,5 +103,35 @@ describe("exercise list scope requests", () => {
   ])("sends full scope to detail request %#", async (fetch, expectedPath) => {
     await fetch();
     expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(expectedPath));
+  });
+
+  it("maps Goethe B1 speaking Teil 1 details to TELC B1 Teil 3", async () => {
+    apiFetch.mockResolvedValueOnce({
+      id: 19,
+      exercise_base: {
+        exam_type: "TELC",
+        level: "B1",
+        exercise_type: "SPEAKING_TEIL3",
+      },
+      content: { teil: "3" },
+    });
+    const speaking = await fetchSpeakingTeilExerciseDetail(
+      19,
+      { examType: "GOETHE", level: "B1", levelPath: "b1" },
+      1,
+    );
+    await fetchReadingUnderstandingExerciseDetail(20, { examType: "GOETHE", level: "B1", levelPath: "b1" });
+
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/speaking-teil-exercises/19/?exam_type=TELC&level=B1",
+    ));
+    expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining(
+      "/reading-understanding-exercises/20/?exam_type=GOETHE&level=B1",
+    ));
+    expect(speaking.exercise_base).toMatchObject({
+      exam_type: "GOETHE",
+      exercise_type: "SPEAKING_TEIL1",
+    });
+    expect(speaking.content.teil).toBe("3");
   });
 });

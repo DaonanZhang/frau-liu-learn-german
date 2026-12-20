@@ -172,18 +172,61 @@ class ExamPreparationStatisticsAPIView(APIView):
             levels[level]["module_count"] = len(skills) + int(levels[level]["guide_count"] > 0)
 
         goethe_b1 = blank_statistics()
-        goethe_rows = ExerciseBase.objects.filter(
+        goethe_queryset = ExerciseBase.objects.filter(
             exam_type="GOETHE",
             level="B1",
-            skill=ExerciseBase.Skill.WRITING,
-        ).values("skill", "exercise_type").annotate(count=Count("id"))
+            skill__in=(
+                ExerciseBase.Skill.READING,
+                ExerciseBase.Skill.WRITING,
+                ExerciseBase.Skill.SPEAKING,
+            ),
+        ).exclude(
+            skill=ExerciseBase.Skill.SPEAKING,
+            exercise_type=ExerciseBase.ExerciseType.SPEAKING_TEIL1,
+        )
+        goethe_rows = goethe_queryset.values("skill", "exercise_type").annotate(count=Count("id"))
         for row in goethe_rows:
+            skill = row["skill"]
             exercise_type = row["exercise_type"]
             count = row["count"]
             goethe_b1["exercise_count"] += count
-            goethe_b1["skills"][ExerciseBase.Skill.WRITING]["exercise_count"] += count
+            goethe_b1["skills"][skill]["exercise_count"] += count
             if exercise_type in type_keys:
                 goethe_b1["types"][exercise_type] += count
+
+        for skill in (ExerciseBase.Skill.READING,):
+            goethe_b1["skills"][skill]["type_count"] = goethe_queryset.filter(
+                skill=skill,
+            ).values("exercise_type").distinct().count()
+
+        goethe_teil1_alias_count = ExerciseBase.objects.filter(
+            exam_type="TELC",
+            level="B1",
+            skill=ExerciseBase.Skill.SPEAKING,
+            exercise_type=ExerciseBase.ExerciseType.SPEAKING_TEIL3,
+        ).count()
+        goethe_b1["exercise_count"] += goethe_teil1_alias_count
+        goethe_b1["skills"][ExerciseBase.Skill.SPEAKING]["exercise_count"] += goethe_teil1_alias_count
+        goethe_b1["types"][ExerciseBase.ExerciseType.SPEAKING_TEIL1] = goethe_teil1_alias_count
+        goethe_b1["skills"][ExerciseBase.Skill.SPEAKING]["type_count"] = sum(
+            int(goethe_b1["types"][exercise_type] > 0)
+            for exercise_type in (
+                ExerciseBase.ExerciseType.SPEAKING_TEIL1,
+                ExerciseBase.ExerciseType.SPEAKING_TEIL2,
+            )
+        )
+
+        for teil in ("teil1-", "teil5-"):
+            key = f"GOETHE_READING_{teil.rstrip('-').upper()}"
+            count = goethe_queryset.filter(
+                skill=ExerciseBase.Skill.READING,
+                external_id__startswith=teil,
+            ).count()
+            goethe_b1["types"][key] = count
+        goethe_b1["skills"][ExerciseBase.Skill.READING]["type_count"] = sum(
+            int(goethe_b1["types"][key] > 0)
+            for key in ("GOETHE_READING_TEIL1", "GOETHE_READING_TEIL5")
+        )
 
         goethe_writing_part_count = WritingExercise.objects.filter(
             exercise_base__exam_type="GOETHE",
@@ -198,7 +241,9 @@ class ExamPreparationStatisticsAPIView(APIView):
                 goethe_b1["guide_count"] += 1
 
         # Tips are editorial content and are not counted as an exercise module.
-        goethe_b1["module_count"] = 1
+        # These three Goethe B1 exercise modules are product-open even before a
+        # newly deployed database receives its first workbook batch.
+        goethe_b1["module_count"] = 3
 
         return Response({
             "levels": levels,
@@ -1166,6 +1211,13 @@ class ReadingUnderstandingExerciseViewSet(BaseExamPreparationViewSet):
     filterset_fields = ["exercise_base"]
     search_fields = ["text_markdown", "exercise_base__external_id", "exercise_base__title"]
     ordering_fields = ["id", "created_at", "updated_at"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        external_id_prefix = self.request.query_params.get("external_id_prefix", "").strip()
+        if external_id_prefix:
+            queryset = queryset.filter(exercise_base__external_id__startswith=external_id_prefix)
+        return queryset
 
     def get_serializer_class(self):
         if self.action == "retrieve":

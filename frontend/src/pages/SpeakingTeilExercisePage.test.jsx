@@ -70,6 +70,39 @@ const teil1Exercise = {
   },
 };
 
+const goetheTeil2PresentationExercise = {
+  id: 49,
+  task: "Präsentieren Sie das Thema Reisen.",
+  exercise_base: {
+    level: "B1",
+    title: "Reisen",
+    exam_type: "GOETHE",
+    exercise_type: "SPEAKING_TEIL2",
+  },
+  instruction: "Präsentieren Sie ein aktuelles Thema anhand der fünf Folien.",
+  content: {
+    format: "goethe_b1_presentation",
+    duration: "3–4 Minuten",
+    slides: Array.from({ length: 5 }, (_, index) => ({
+      id: `Folie_0${index + 1}`,
+      number: index + 1,
+      description: `Aufgabe für Folie ${index + 1}`,
+      content: `<central><bold>Inhalt ${index + 1}</bold></central>`,
+    })),
+    dialogue: [
+      ...Array.from({ length: 5 }, (_, index) => ({
+        id: `slide-${index + 1}`,
+        sequence: index + 1,
+        role: "TN1",
+        task: `Folie_0${index + 1}`,
+        text: `Beispiel für Folie ${index + 1}`,
+        audio_url: `/audio/goethe-${index + 1}.mp3`,
+      })),
+      { id: "follow-up", sequence: 6, role: "TN2", task: "Antwort/Frage", text: "Vielen Dank für die Präsentation.", audio_url: "/audio/goethe-6.mp3" },
+    ],
+  },
+};
+
 const teil3MultiSectionExercise = {
   id: 46,
   exercise_base: {
@@ -163,6 +196,36 @@ describe("SpeakingTeilExercisePage text annotations", () => {
       </MemoryRouter>,
     );
   }
+
+  it("renders Goethe B1 Teil 2 as a five-slide presentation instead of a dialogue-order task", async () => {
+    fetchSpeakingTeilExerciseDetail.mockResolvedValue(goetheTeil2PresentationExercise);
+    const { container } = renderPage(2, 49);
+
+    expect(await screen.findByRole("heading", { name: "Ein Thema präsentieren" })).toBeInTheDocument();
+    expect(screen.getByText("Aufgabe für Folie 1")).toBeInTheDocument();
+    expect(screen.getByText("Inhalt 1")).toBeInTheDocument();
+    expect(screen.getByText("Beispiel für Folie 1")).toBeInTheDocument();
+    expect(screen.queryByText("Beispiel für Folie 2")).not.toBeInTheDocument();
+    expect(screen.getByText("Vielen Dank für die Präsentation.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "对话排序" })).not.toBeInTheDocument();
+    expect(screen.getByText("Dauer: 3–4 Minuten")).toBeInTheDocument();
+    expect(container.querySelector(".speaking-detail-goethe-slide__canvas")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Folie 2 anzeigen" }));
+    expect(screen.getByText("Aufgabe für Folie 2")).toBeInTheDocument();
+    expect(screen.getByText("Inhalt 2")).toBeInTheDocument();
+    expect(screen.getByText("Beispiel für Folie 2")).toBeInTheDocument();
+    expect(screen.queryByText("Beispiel für Folie 1")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Prüfen" }));
+    expect(await screen.findByRole("button", { name: "Wiederholen" })).toBeInTheDocument();
+    await waitFor(() => expect(saveSpeakingTurnState).toHaveBeenCalledWith({
+      exercise: 49,
+      turn_key: "exercise-completion",
+      answer_payload: { is_checked: true },
+      is_correct: true,
+    }));
+  });
 
   it.each([
     [1, "03:00"],
@@ -565,6 +628,45 @@ describe("SpeakingTeilExercisePage text annotations", () => {
     expect(screen.getByText("Name")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Prüfen" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Wiederholen" })).not.toBeInTheDocument();
+  });
+
+  it("reuses the TELC B1 Teil 3 planning UI on the Goethe B1 Teil 1 route", async () => {
+    fetchSpeakingTeilExerciseDetail.mockResolvedValue({
+      ...teil3MultiSectionExercise,
+      exercise_base: {
+        ...teil3MultiSectionExercise.exercise_base,
+        exam_type: "GOETHE",
+        exercise_type: "SPEAKING_TEIL1",
+      },
+    });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/sprechen/teil-1/47"]}>
+        <Routes>
+          <Route
+            path="/modules/exam-preparation/:examType/:level/sprechen/teil-1/:exerciseId"
+            element={<SpeakingTeilExercisePage teil={1} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Erster Termin" })).toBeInTheDocument();
+    expect(fetchSpeakingTeilExerciseDetail).toHaveBeenCalledWith("47", {
+      examType: "GOETHE",
+      level: "B1",
+      levelPath: "b1",
+    }, 1);
+    expect(container.querySelector(".speaking-detail-b1-layout")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Gemeinsam etwas planen" })).toBeInTheDocument();
+    expect(screen.getByText("Planen Sie zwei Termine.")).toBeInTheDocument();
+    expect(screen.getByText("Wo treffen wir uns?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "record teil-1-47-1-1" })).toBeInTheDocument();
+    expect(screen.queryByText("Einander kennenlernen")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "← Zurück zu Sprechen Teil 1" })).toHaveAttribute(
+      "href",
+      "/modules/exam-preparation/goethe/b1/sprechen/teil-1",
+    );
   });
 
   it("does not enable the dictionary for an unsupported exam collection", async () => {

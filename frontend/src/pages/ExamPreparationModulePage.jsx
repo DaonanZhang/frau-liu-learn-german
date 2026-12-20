@@ -341,8 +341,8 @@ export default function ExamPreparationModulePage({ level: levelProp, examType: 
       ) : null}
 
       <section className="exam-module-grid" aria-label="专项入口列表">
-        {[...SKILL_CARDS.filter((card) => !isGoethe || card.key !== "sprachbausteine"), ...(scope.level === "C1" ? [{ key: "vocabulary", title: "Wortschatz", label: "词汇", description: "", to: "/modules/exam-preparation/c1/wortschatz", cta: "查看词汇", progress: "词汇收藏" }] : [])].map((card) => {
-          const isAvailable = !isGoethe || card.key === "tips" || card.key === "writing";
+        {[...SKILL_CARDS, ...(scope.level === "C1" ? [{ key: "vocabulary", title: "Wortschatz", label: "词汇", description: "", to: "/modules/exam-preparation/c1/wortschatz", cta: "查看词汇", progress: "词汇收藏" }] : [])].map((card) => {
+          const isAvailable = !isGoethe || ["tips", "reading", "writing", "speaking"].includes(card.key);
           const levelStatistics = isGoethe
             ? statistics?.byExamType?.GOETHE?.[scope.level]
             : statistics?.[scope.level];
@@ -353,6 +353,8 @@ export default function ExamPreparationModulePage({ level: levelProp, examType: 
           const cardHref = isGoethe
             ? card.key === "tips" ? `${examPreparationLevelPath(scope)}/tips`
               : card.key === "writing" ? `${examPreparationLevelPath(scope)}/schreiben`
+              : card.key === "reading" ? `${examPreparationLevelPath(scope)}/lesen`
+              : card.key === "speaking" ? `${examPreparationLevelPath(scope)}/sprechen`
               : null
             : card.key === "vocabulary"
             ? card.to
@@ -383,7 +385,7 @@ export default function ExamPreparationModulePage({ level: levelProp, examType: 
                   <ExamPreparationCountMeta items={[{ value: levelStatistics.guide_count, label: "篇文章" }]} />
                 </div>
               ) : null}
-              {skillStatistics ? (
+              {isAvailable && skillStatistics ? (
                 <div className="exam-module-card__counts">
                   <ExamPreparationCountMeta
                     items={[

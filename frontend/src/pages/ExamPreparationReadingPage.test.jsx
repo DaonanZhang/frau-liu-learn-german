@@ -19,7 +19,32 @@ function renderPage(level) {
   );
 }
 
+function renderGoethePage() {
+  return render(
+    <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/lesen"]}>
+      <Routes>
+        <Route path="/modules/exam-preparation/:examType/:level/lesen" element={<ExamPreparationReadingPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 describe("ExamPreparationReadingPage counts", () => {
+  it("shows only the open Goethe B1 reading parts with their own counts", () => {
+    useExamPreparationStatistics.mockReturnValue({ byExamType: { GOETHE: { B1: { types: {
+      GOETHE_READING_TEIL1: 20,
+      GOETHE_READING_TEIL5: 13,
+    } } } } });
+
+    renderGoethePage();
+
+    const links = within(screen.getByRole("region", { name: "阅读题型列表" })).getAllByRole("link");
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/lesen/teil-1");
+    expect(links[1]).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/lesen/teil-5");
+    expect(screen.getByLabelText("20 道题目")).toBeInTheDocument();
+    expect(screen.getByLabelText("13 道题目")).toBeInTheDocument();
+  });
   it.each(["b1", "b2"])("maps the standard Teil counts for %s", (level) => {
     useExamPreparationStatistics.mockReturnValue({ [level.toUpperCase()]: { types: {
       READING_TITLE_MATCHING: 5, READING_UNDERSTANDING: 6, READING_AD_MATCHING: 7,

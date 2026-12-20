@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import {
   fetchClozeChoiceExerciseDetail,
 } from "../api/exam_preparation/clozeExercises.js";
@@ -143,8 +143,8 @@ function ClozeChoiceSlotTrigger({
 }
 
 export default function ClozeChoicePage() {
-  const { exerciseId } = useParams();
-  const scope = examPreparationScope(useParams().level);
+  const { examType, exerciseId, level } = useParams();
+  const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const [exercise, setExercise] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState("");
@@ -206,7 +206,7 @@ export default function ClozeChoicePage() {
     return () => {
       aborted = true;
     };
-  }, [exerciseId]);
+  }, [exerciseId, scope]);
 
   const blanks = useMemo(() => Array.isArray(exercise?.blanks) ? exercise.blanks : [], [exercise]);
   const blankMap = useMemo(
@@ -294,7 +294,7 @@ export default function ClozeChoicePage() {
       <div className="cloze-page">
         <div className="cloze-shell">
         <div className="cloze-topbar">
-          <Link to={`/modules/exam-preparation/${scope?.levelPath || "b1"}/sprachbausteine/cloze-choice`} className="cloze-topbar__back">
+          <Link to={`${examPreparationLevelPath(scope)}/sprachbausteine/cloze-choice`} className="cloze-topbar__back">
             ← Zurück zu Sprachbausteine
           </Link>
           <span className="cloze-topbar__meta">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import { fetchSpeakingTeilExerciseDetail } from "../api/exam_preparation/speakingExercises.js";
 import { fetchSpeakingTurnStates, saveSpeakingTurnState } from "../api/exam_preparation/userExerciseStates.js";
 import ExamActionButton from "../components/examPreparation/ExamActionButton.jsx";
@@ -14,6 +14,7 @@ import {
 } from "../components/examPreparation/ExamTextAnnotations.jsx";
 import SpeakingPracticeRecorder from "../components/examPreparation/SpeakingPracticeRecorder.jsx";
 import SpeakingTaskBox from "../components/examPreparation/SpeakingTaskBox.jsx";
+import PresentationNotesContent from "../components/examPreparation/PresentationNotesContent.jsx";
 import { exerciseAnnotationScope } from "../utils/examTextAnnotations.js";
 import { EyeIcon } from "./LexiconPage/components/Icons.jsx";
 import useExamPracticeTimerStatus from "../hooks/useExamPracticeTimerStatus.js";
@@ -50,6 +51,12 @@ function isTelcC1Exercise(exercise) {
   const base = exercise?.exercise_base || {};
   return String(base.level || "").trim().toUpperCase() === "C1"
     && String(base.exam_type || "").trim().toUpperCase() === "TELC";
+}
+
+function isGoetheB1Exercise(exercise) {
+  const base = exercise?.exercise_base || {};
+  return String(base.level || "").trim().toUpperCase() === "B1"
+    && String(base.exam_type || "").trim().toUpperCase() === "GOETHE";
 }
 
 function stableContentKey(value, fallback = "") {
@@ -550,13 +557,14 @@ function DialogueBuilder({ turns, value, onChange, checked, recorderPrefix, favo
 }
 
 export default function SpeakingTeilExercisePage({ teil }) {
-  const { exerciseId } = useParams();
-  const scope = examPreparationScope(useParams().level);
+  const { examType, exerciseId, level } = useParams();
+  const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const [exercise, setExercise] = useState(null);
   const [error, setError] = useState("");
   const [orders, setOrders] = useState({});
   const [checked, setChecked] = useState({});
   const [activeSection, setActiveSection] = useState(0);
+  const [activeSlide, setActiveSlide] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [favorites, setFavorites] = useState({});
   const [favoritePending, setFavoritePending] = useState({});
@@ -567,13 +575,15 @@ export default function SpeakingTeilExercisePage({ teil }) {
   const [c1TimerRunning, setC1TimerRunning] = useState(false);
   const [visibleC1QuoteTranslations, setVisibleC1QuoteTranslations] = useState({});
   const [visibleC1Translations, setVisibleC1Translations] = useState({});
+  const [presentationChecked, setPresentationChecked] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchSpeakingTeilExerciseDetail(exerciseId, scope), fetchSpeakingTurnStates(exerciseId)])
+    Promise.all([fetchSpeakingTeilExerciseDetail(exerciseId, scope, teil), fetchSpeakingTurnStates(exerciseId)])
       .then(([data, stateData]) => {
         if (!active) return;
         setExercise(data);
+        setActiveSlide(0);
         setShowC1Outline(true);
         const speakingSeconds = isTelcC1Exercise(data) ? C1_SPEAKING_SECONDS[Number(teil)] || 0 : 0;
         const stateResults = stateData?.results || [];
@@ -586,7 +596,13 @@ export default function SpeakingTeilExercisePage({ teil }) {
         setVisibleC1QuoteTranslations({});
         setVisibleC1Translations({});
         const content = data?.content || {};
-        if (Number(teil) === 2) {
+        const usesGoethePresentation = isGoetheB1Exercise(data)
+          && Number(teil) === 2
+          && content.format === "goethe_b1_presentation";
+        setPresentationChecked(Boolean(
+          statesByKey.get("exercise-completion")?.answer_payload?.is_checked,
+        ));
+        if (Number(teil) === 2 && !usesGoethePresentation) {
           const allTurns = Array.isArray(content.dialogue) ? content.dialogue : [];
           const turns = isTelcB2Exercise(data) ? allTurns.filter((turn) => !isExaminerTurn(turn)) : allTurns;
           const state = statesByKey.get(orderStateKey("all"));
@@ -594,7 +610,8 @@ export default function SpeakingTeilExercisePage({ teil }) {
           setOrders({ all: restored });
           setChecked({ all: Boolean(state?.answer_payload?.is_checked) && restored.length === turns.length });
         }
-        if (Number(teil) === 3) {
+        const contentTeil = Number(teil) === 1 && isGoetheB1Exercise(data) ? 3 : Number(teil);
+        if (contentTeil === 3) {
           const nextOrders = {};
           const nextChecked = {};
           (content.sections || []).forEach((section, index) => {
@@ -615,7 +632,7 @@ export default function SpeakingTeilExercisePage({ teil }) {
       })
       .catch((err) => { if (active) setError(err?.message || "练习加载失败。"); });
     return () => { active = false; };
-  }, [exerciseId, teil]);
+  }, [exerciseId, scope, teil]);
 
   useEffect(() => {
     if (!c1TimerRunning) return undefined;
@@ -633,6 +650,7 @@ export default function SpeakingTeilExercisePage({ teil }) {
   const cards = Array.isArray(content.cards) ? content.cards : [];
   const dialogue = useMemo(() => Array.isArray(content.dialogue) ? content.dialogue : [], [content.dialogue]);
   const sections = useMemo(() => Array.isArray(content.sections) ? content.sections : [], [content.sections]);
+  const slides = useMemo(() => Array.isArray(content.slides) ? content.slides : [], [content.slides]);
   const topics = Array.isArray(content.topics) ? content.topics : [];
   const hasC1Outline = Array.isArray(content.outline)
     ? content.outline.length > 0
@@ -640,6 +658,12 @@ export default function SpeakingTeilExercisePage({ teil }) {
   const base = exercise?.exercise_base || {};
   const dictionaryCollectionKey = examDictionaryCollectionKey(exercise, scope);
   const isB1Telc = isTelcB1Exercise(exercise);
+  const usesB1Layout = isB1Telc || isGoetheB1Exercise(exercise);
+  const usesB1PlanningTemplate = (isB1Telc && Number(teil) === 3)
+    || (isGoetheB1Exercise(exercise) && Number(teil) === 1);
+  const usesGoethePresentationTemplate = isGoetheB1Exercise(exercise)
+    && Number(teil) === 2
+    && content.format === "goethe_b1_presentation";
   const isB2Telc = isTelcB2Exercise(exercise);
   const isC1Telc = isTelcC1Exercise(exercise);
   const c1SpeakingSeconds = isC1Telc ? C1_SPEAKING_SECONDS[Number(teil)] || 0 : 0;
@@ -650,7 +674,15 @@ export default function SpeakingTeilExercisePage({ teil }) {
   const sortableDialogue = isB2Telc && Number(teil) === 2
     ? dialogue.filter((turn) => !isExaminerTurn(turn))
     : dialogue;
-  const taskTitle = isC1Telc ? ["Teil 1A", "Teil 1a + Teil 1b", "Teil 2"][Number(teil) - 1] : isB2Telc && Number(teil) === 1 ? "Präsentation" : TITLES[teil];
+  const taskTitle = isC1Telc
+    ? ["Teil 1A", "Teil 1a + Teil 1b", "Teil 2"][Number(teil) - 1]
+    : isB2Telc && Number(teil) === 1
+      ? "Präsentation"
+      : usesGoethePresentationTemplate
+        ? "Ein Thema präsentieren"
+      : usesB1PlanningTemplate
+        ? TITLES[3]
+        : TITLES[teil];
   const hideB2Task = isB2Telc;
   const isB2Teil3 = isB2Telc && Number(teil) === 3;
   const directTeil3Dialogue = useMemo(() => {
@@ -675,6 +707,13 @@ export default function SpeakingTeilExercisePage({ teil }) {
       && (orders[index] || []).length === sectionTurns.length
       && Boolean(checked[index]);
   });
+  const currentSlide = slides[activeSlide];
+  const currentSlideTurns = currentSlide
+    ? dialogue.filter((turn) => turn.task === currentSlide.id)
+    : [];
+  const presentationFollowUpTurns = usesGoethePresentationTemplate
+    ? dialogue.filter((turn) => turn.task === "Antwort/Frage")
+    : [];
   useExamPracticeTimerStatus({
     loading: !exercise,
     completed: c1AttemptComplete || Object.values(checked).some(Boolean),
@@ -752,6 +791,20 @@ export default function SpeakingTeilExercisePage({ teil }) {
     }
   }
 
+  async function setPresentationCompletion(isChecked) {
+    setPresentationChecked(isChecked);
+    try {
+      await saveSpeakingTurnState({
+        exercise: exercise.id,
+        turn_key: "exercise-completion",
+        answer_payload: { is_checked: isChecked },
+        is_correct: isChecked ? true : null,
+      });
+    } catch (err) {
+      setError(err?.message || "完成状态保存失败。");
+    }
+  }
+
   if (error) return <div className="speaking-detail-state speaking-detail-state--error">{error}</div>;
   if (!exercise) return <div className="speaking-detail-state">练习加载中...</div>;
   const currentSection = sections[activeSection];
@@ -763,17 +816,19 @@ export default function SpeakingTeilExercisePage({ teil }) {
       dictionaryEnabled={Boolean(dictionaryCollectionKey)}
     >
     <div className="speaking-detail-page">
-      <div className="speaking-detail-topbar"><Link to={`/modules/exam-preparation/${scope?.levelPath || "b1"}/sprechen/teil-${teil}`} className="speaking-detail-back">← Zurück zu Sprechen {isC1Telc ? taskTitle : ["Teil 1", "Teil 2", "Teil 3"][Number(teil) - 1]}</Link></div>
+      <div className="speaking-detail-topbar"><Link to={`${examPreparationLevelPath(scope)}/sprechen/teil-${teil}`} className="speaking-detail-back">← Zurück zu Sprechen {isC1Telc ? taskTitle : ["Teil 1", "Teil 2", "Teil 3"][Number(teil) - 1]}</Link></div>
       <header className="speaking-detail-hero">
         <p className="speaking-detail-hero__eyebrow">Sprechen · {taskTitle}</p>
         <div className="speaking-detail-hero__title-row"><h1>{base.title || taskTitle}</h1>{base.exam_type ? <span className="speaking-detail-title-badge">{base.exam_type}</span> : null}</div>
         <div className="speaking-detail-badges"><span>{base.level || scope?.level}</span>{shouldShowRealExamBadge(base) ? <span className="speaking-detail-badge--exam">真题</span> : null}</div>
       </header>
-      <div className={isC1Telc ? `speaking-detail-c1-layout speaking-detail-c1-layout--teil-${teil}` : isB1Telc ? "speaking-detail-b1-layout" : undefined}>
+      <div className={isC1Telc ? `speaking-detail-c1-layout speaking-detail-c1-layout--teil-${teil}` : usesB1Layout ? "speaking-detail-b1-layout" : undefined}>
       <section className={`speaking-detail-card speaking-detail-task${isC1Telc && [1, 2].includes(Number(teil)) ? " speaking-detail-task--c1-topic" : ""}`}>
         <p className="speaking-detail-card__eyebrow">Aufgabe</p><h2>{taskTitle}</h2>
         <AnnotatableTextRegion as="p" className="speaking-detail-task__instruction" regionId="task">{exercise.instruction}</AnnotatableTextRegion>
-        {!hideB2Task ? <SpeakingTaskBox text={replaceLegacyLineBreaks(content.task)} /> : null}
+        {!hideB2Task ? <SpeakingTaskBox text={replaceLegacyLineBreaks(
+          usesGoethePresentationTemplate ? exercise.task : content.task,
+        )} /> : null}
         {Number(teil) === 1 && topics.length ? <div className="speaking-detail-topic-list">{topics.map((topic) => <AnnotatableTextRegion as="span" key={stableContentKey(topic, topic.de || "topic")} regionId={materialAnnotationId(topic, "topic")}>{typeof topic === "string" ? topic : `${topic.de || ""}${topic.zh ? ` · ${topic.zh}` : ""}`}</AnnotatableTextRegion>)}</div> : null}
         {Number(teil) === 2 && cards.length ? <div className="speaking-detail-opinion-grid">{cards.map((card) => <AnnotatableTextRegion as="article" className="speaking-detail-opinion" key={stableContentKey(card, "card")} regionId={materialAnnotationId(card, "card")}><span>{card.participant}</span><h3>{card.title}</h3><p>{card.content}</p></AnnotatableTextRegion>)}</div> : null}
         {isC1Telc && [1, 2].includes(Number(teil)) && String(content.topic || "").trim() ? <p className="speaking-detail-c1-topic">{content.topic}</p> : null}
@@ -817,7 +872,7 @@ export default function SpeakingTeilExercisePage({ teil }) {
           <AnnotatableTextRegion as="p" className="speaking-detail-introduction__text" regionId="material:source-text">{content.source_text}</AnnotatableTextRegion>
         </section>
       ) : null}
-      {!isC1Telc && Number(teil) === 1 ? (
+      {!isC1Telc && Number(teil) === 1 && !usesB1PlanningTemplate ? (
         <section className="speaking-detail-card speaking-detail-example"><div className="speaking-detail-dialogue speaking-detail-dialogue--flush">{dialogue.map((turn) => <DialogueTurn key={turnKey(turn)} turn={turn} showPractice recorderId={`teil-1-${exerciseId}-${turn.sequence}`} annotationRegionId={turnAnnotationId(turn)} />)}</div></section>
       ) : null}
       {isB1Telc && Number(teil) === 2 ? (
@@ -836,7 +891,104 @@ export default function SpeakingTeilExercisePage({ teil }) {
           </div>
         </section>
       ) : null}
-      {!isC1Telc && !isB1Telc && Number(teil) === 2 ? (
+      {usesGoethePresentationTemplate && currentSlide ? (
+        <>
+          <section className="speaking-detail-card speaking-detail-goethe-presentation">
+            <header className="speaking-detail-goethe-presentation__header">
+              <div>
+                <p className="speaking-detail-card__eyebrow">Präsentation</p>
+                <h2>Folie {activeSlide + 1} von {slides.length}</h2>
+              </div>
+              {content.duration ? (
+                <span className="speaking-detail-goethe-presentation__duration">
+                  Dauer: {content.duration}
+                </span>
+              ) : null}
+            </header>
+            <nav className="speaking-detail-goethe-presentation__tabs" aria-label="Foliennavigation">
+              {slides.map((slide, index) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  className={index === activeSlide ? "is-active" : ""}
+                  aria-current={index === activeSlide ? "step" : undefined}
+                  aria-label={`Folie ${index + 1} anzeigen`}
+                  onClick={() => setActiveSlide(index)}
+                >
+                  {index + 1}
+                </button>
+              ))}
+            </nav>
+            <article className="speaking-detail-goethe-slide">
+              <p className="speaking-detail-goethe-slide__prompt">{currentSlide.description}</p>
+              <div className="speaking-detail-goethe-slide__canvas">
+                <PresentationNotesContent
+                  text={currentSlide.content}
+                  questions={[]}
+                  values={{}}
+                  onChange={() => {}}
+                />
+              </div>
+            </article>
+            {currentSlideTurns.length ? (
+              <div className="speaking-detail-goethe-presentation__example">
+                <h3>Beispiel</h3>
+                <div className="speaking-detail-dialogue speaking-detail-dialogue--flush">
+                  {currentSlideTurns.map((turn) => (
+                    <DialogueTurn
+                      key={turnKey(turn)}
+                      turn={turn}
+                      showPractice
+                      recorderId={`goethe-teil-2-${exerciseId}-${turn.sequence}`}
+                      favoriteProps={favoriteForTurn(turn)}
+                      annotationRegionId={turnAnnotationId(turn, currentSlide.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <SectionArrowNavigation
+              activeSection={activeSlide}
+              sectionCount={slides.length}
+              onSelect={setActiveSlide}
+              position="bottom"
+            />
+          </section>
+          {presentationFollowUpTurns.length ? (
+            <section className="speaking-detail-card speaking-detail-goethe-follow-up">
+              <p className="speaking-detail-card__eyebrow">Nach der Präsentation</p>
+              <h2>Antworten und Fragen</h2>
+              <div className="speaking-detail-dialogue speaking-detail-dialogue--flush">
+                {presentationFollowUpTurns.map((turn) => (
+                  <DialogueTurn
+                    key={turnKey(turn)}
+                    turn={turn}
+                    showPractice
+                    recorderId={`goethe-teil-2-${exerciseId}-${turn.sequence}`}
+                    favoriteProps={favoriteForTurn(turn)}
+                    annotationRegionId={turnAnnotationId(turn, "follow-up")}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+          <section className="speaking-detail-card speaking-detail-goethe-completion">
+            <div className="speaking-detail-actions">
+              <ExamActionButton
+                className="speaking-detail-check-btn"
+                label="Prüfen"
+                icon="check"
+                disabled={presentationChecked}
+                onClick={() => setPresentationCompletion(true)}
+              />
+              {presentationChecked ? (
+                <SpeakingResetAction onReset={() => setPresentationCompletion(false)} />
+              ) : null}
+            </div>
+          </section>
+        </>
+      ) : null}
+      {!isC1Telc && !isB1Telc && !usesGoethePresentationTemplate && Number(teil) === 2 ? (
         <section className="speaking-detail-card speaking-detail-example">
           {examinerTurns.length ? (
             <div className="speaking-detail-dialogue speaking-detail-dialogue--flush speaking-detail-examiner-turns">
@@ -883,7 +1035,7 @@ export default function SpeakingTeilExercisePage({ teil }) {
           </div>
         </section>
       ) : null}
-      {isB1Telc && Number(teil) === 3 ? (
+      {usesB1PlanningTemplate ? (
         <section className="speaking-detail-card speaking-detail-example">
           {sections.map((section, sectionIndex) => {
             const key = sectionKey(section);
@@ -895,7 +1047,7 @@ export default function SpeakingTeilExercisePage({ teil }) {
                     key={turnKey(turn)}
                     turn={turn}
                     showPractice
-                    recorderId={`teil-3-${exerciseId}-${sectionIndex}-${turn.sequence}`}
+                    recorderId={`teil-${teil}-${exerciseId}-${sectionIndex}-${turn.sequence}`}
                     favoriteProps={favoriteForTurn(turn)}
                     annotationRegionId={turnAnnotationId(turn, key)}
                   />

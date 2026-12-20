@@ -364,12 +364,12 @@ describe("exam preparation level entry", () => {
     );
   });
 
-  it("opens Goethe B1 with only its tips and writing entries interactive", () => {
+  it("opens only the developed Goethe B1 modules", () => {
     renderGoethePage();
 
     expect(screen.getByRole("heading", { name: "Goethe B1" })).toBeInTheDocument();
     const skills = screen.getByRole("region", { name: "专项入口列表" });
-    expect(within(skills).getAllByRole("link")).toHaveLength(2);
+    expect(within(skills).getAllByRole("link")).toHaveLength(4);
     expect(within(skills).getByRole("link", { name: /备考建议/ })).toHaveAttribute(
       "href",
       "/modules/exam-preparation/goethe/b1/tips",
@@ -378,8 +378,10 @@ describe("exam preparation level entry", () => {
       "href",
       "/modules/exam-preparation/goethe/b1/schreiben",
     );
-    expect(within(skills).queryByText("Sprachbausteine")).not.toBeInTheDocument();
-    expect(within(skills).getAllByText("即将开放")).toHaveLength(3);
+    expect(within(skills).getByRole("link", { name: /Lesen/ })).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/lesen");
+    expect(within(skills).getByText("Sprachbausteine").closest("article")).toHaveTextContent("即将开放");
+    expect(within(skills).getByRole("link", { name: /Sprechen/ })).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/sprechen");
+    expect(within(skills).getAllByText("即将开放")).toHaveLength(2);
     expect(within(screen.getByLabelText("笔试模拟考试")).getByText("即将开放")).toBeInTheDocument();
     expect(within(screen.getByLabelText("笔试模拟考试")).queryByRole("button")).not.toBeInTheDocument();
     expect(fetchSavedMockExams).not.toHaveBeenCalled();
@@ -390,10 +392,15 @@ describe("exam preparation level entry", () => {
       byExamType: {
         GOETHE: {
           B1: {
-            module_count: 1,
-            exercise_count: 48,
+            module_count: 3,
+            exercise_count: 68,
             guide_count: 0,
-            skills: { WRITING: { type_count: 3, exercise_count: 48 } },
+            skills: {
+              READING: { type_count: 2, exercise_count: 20 },
+              SPRACHBAUSTEIN: { type_count: 2, exercise_count: 10 },
+              WRITING: { type_count: 3, exercise_count: 48 },
+              SPEAKING: { type_count: 2, exercise_count: 0 },
+            },
           },
         },
       },
@@ -401,14 +408,19 @@ describe("exam preparation level entry", () => {
 
     const { unmount } = renderLevelSelection();
     expect(screen.getByRole("link", { name: /Goethe B1/ }).querySelector(".exam-preparation-count-meta"))
-      .toHaveTextContent(/1 个模块\s*·\s*48 道题目/);
+      .toHaveTextContent(/3 个模块\s*·\s*68 道题目/);
     unmount();
 
     renderGoethePage();
     const skills = screen.getByRole("region", { name: "专项入口列表" });
     expect(within(skills).getByRole("link", { name: /Schreiben/ }).querySelector(".exam-preparation-count-meta"))
       .toHaveTextContent(/3 种题型\s*·\s*48 道题目/);
-    expect(within(skills).getByText("Hören").closest("article")).not.toHaveTextContent("48 道题目");
+    expect(within(skills).getByRole("link", { name: /Lesen/ }).querySelector(".exam-preparation-count-meta"))
+      .toHaveTextContent(/2 种题型\s*·\s*20 道题目/);
+    expect(within(skills).getByText("Sprachbausteine").closest("article")).not.toHaveTextContent("种题型");
+    expect(within(skills).getByText("Sprachbausteine").closest("article")).not.toHaveTextContent("道题目");
+    expect(within(skills).getByText("Hören").closest("article")).not.toHaveTextContent("种题型");
+    expect(within(skills).getByText("Hören").closest("article")).not.toHaveTextContent("道题目");
   });
 
   it("shows dynamic statistics on all three level cards, including zero values", () => {

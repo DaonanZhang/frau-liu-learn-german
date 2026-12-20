@@ -27,7 +27,32 @@ function renderPage(level) {
   );
 }
 
+function renderGoethePage() {
+  return render(
+    <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/sprechen"]}>
+      <Routes>
+        <Route path="/modules/exam-preparation/:examType/:level/sprechen" element={<ExamPreparationSpeakingPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 describe("ExamPreparationSpeakingPage", () => {
+  it("shows only Goethe B1 Teil 1 and Teil 2 with scoped counts", () => {
+    useExamPreparationStatistics.mockReturnValue({ byExamType: { GOETHE: { B1: { types: {
+      SPEAKING_TEIL1: 40,
+      SPEAKING_TEIL2: 40,
+      SPEAKING_TEIL3: 99,
+    } } } } });
+
+    renderGoethePage();
+
+    const links = within(screen.getByRole("region", { name: "口语题型列表" })).getAllByRole("link");
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/sprechen/teil-1");
+    expect(links[1]).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/sprechen/teil-2");
+    expect(screen.getAllByLabelText("40 道题目")).toHaveLength(2);
+  });
   it("shows the two combined TELC C1 speaking entries", () => {
     useExamPreparationStatistics.mockReturnValue({ C1: { types: { SPEAKING_TEIL1: 100, SPEAKING_TEIL2: 12, SPEAKING_TEIL3: 13 } } });
     renderPage("c1");

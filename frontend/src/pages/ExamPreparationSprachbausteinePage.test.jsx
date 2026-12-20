@@ -30,7 +30,34 @@ function renderPage(level) {
   );
 }
 
+function renderGoethePage() {
+  return render(
+    <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/sprachbausteine"]}>
+      <Routes>
+        <Route path="/modules/exam-preparation/:examType/:level/sprachbausteine" element={<ExamPreparationSprachbausteinePage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 describe("ExamPreparationSprachbausteinePage", () => {
+  it("keeps Goethe B1 links and counts inside the Goethe scope", () => {
+    useExamPreparationStatistics.mockReturnValue({ byExamType: { GOETHE: { B1: { types: {
+      CLOZE_CHOICE: 8,
+      CLOZE_MATCHING: 9,
+    } } } } });
+
+    renderGoethePage();
+
+    expect(screen.getByRole("link", { name: /Teil 1/ })).toHaveAttribute(
+      "href", "/modules/exam-preparation/goethe/b1/sprachbausteine/cloze-choice",
+    );
+    expect(screen.getByRole("link", { name: /Teil 2/ })).toHaveAttribute(
+      "href", "/modules/exam-preparation/goethe/b1/sprachbausteine/cloze-matching",
+    );
+    expect(screen.getByLabelText("8 道题目")).toBeInTheDocument();
+    expect(screen.getByLabelText("9 道题目")).toBeInTheDocument();
+  });
   it("sends C1 directly to its only exercise list", async () => {
     renderPage("c1");
 

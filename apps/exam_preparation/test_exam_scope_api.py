@@ -92,6 +92,29 @@ class ExerciseScopeApiTests(APITestCase):
         self.assertEqual(matching.data["id"], self.ids["exam-prep-listening-exercises-list"]["B2"])
         self.assertEqual(conflicting.status_code, 404)
 
+    def test_reading_understanding_list_can_filter_external_id_prefix(self):
+        for external_id in ("teil1-001", "teil5-001", "teil5-002"):
+            base = ExerciseBase.objects.create(
+                exam_type="GOETHE",
+                level="B1",
+                skill=ExerciseBase.Skill.READING,
+                exercise_type=ExerciseBase.ExerciseType.READING_UNDERSTANDING,
+                external_id=external_id,
+                title=external_id,
+            )
+            ReadingUnderstandingExercise.objects.create(exercise_base=base, text_markdown="Text")
+
+        response = self.client.get(
+            reverse("exam-prep-reading-understanding-exercises-list"),
+            {"exam_type": "GOETHE", "level": "B1", "external_id_prefix": "teil5-"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [row["exercise_base"]["external_id"] for row in response.data],
+            ["teil5-001", "teil5-002"],
+        )
+
     def test_list_exposes_completion_from_checked_user_state(self):
         listening_id = self.ids["exam-prep-listening-exercises-list"]["B1"]
         listening = ListeningExercise.objects.get(pk=listening_id)

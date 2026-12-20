@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import {
   fetchReadingUnderstandingExerciseDetail,
 } from "../api/exam_preparation/readingUnderstanding.js";
@@ -44,9 +44,9 @@ function ReadingUnderstandingResetAction({ onReset }) {
   );
 }
 
-export default function ReadingUnderstandingPage() {
-  const { exerciseId } = useParams();
-  const scope = examPreparationScope(useParams().level);
+export default function ReadingUnderstandingPage({ backPath = "lesen/understanding" }) {
+  const { examType, exerciseId, level } = useParams();
+  const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const [exercise, setExercise] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState("");
@@ -109,7 +109,7 @@ export default function ReadingUnderstandingPage() {
     return () => {
       aborted = true;
     };
-  }, [exerciseId]);
+  }, [exerciseId, scope]);
 
   const questions = useMemo(() => {
     return Array.isArray(exercise?.questions) ? exercise.questions : [];
@@ -204,7 +204,7 @@ export default function ReadingUnderstandingPage() {
       <div className="reading-understanding-page">
         <div className={`reading-understanding-shell${scope?.level === "C1" ? " reading-understanding-shell--c1" : ""}`}>
         <div className="reading-understanding-topbar">
-          <Link to={`/modules/exam-preparation/${scope?.levelPath || "b1"}/lesen/understanding`} className="reading-understanding-topbar__back">
+          <Link to={`${examPreparationLevelPath(scope)}/${backPath}`} className="reading-understanding-topbar__back">
             ← Zurück zu Lesen
           </Link>
           <span className="reading-understanding-topbar__meta">

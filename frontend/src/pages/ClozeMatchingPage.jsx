@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
 import {
   fetchClozeMatchingExerciseDetail,
 } from "../api/exam_preparation/clozeExercises.js";
@@ -70,8 +70,8 @@ function ClozeMatchingResetAction({ onReset }) {
 }
 
 export default function ClozeMatchingPage() {
-  const { exerciseId } = useParams();
-  const scope = examPreparationScope(useParams().level);
+  const { examType, exerciseId, level } = useParams();
+  const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const [exercise, setExercise] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorText, setErrorText] = useState("");
@@ -145,7 +145,7 @@ export default function ClozeMatchingPage() {
     return () => {
       aborted = true;
     };
-  }, [exerciseId]);
+  }, [exerciseId, scope]);
 
   const options = useMemo(() => Array.isArray(exercise?.options) ? exercise.options : [], [exercise]);
   const blankAnswers = useMemo(() => Array.isArray(exercise?.blank_answers) ? exercise.blank_answers : [], [exercise]);
@@ -373,7 +373,7 @@ export default function ClozeMatchingPage() {
       <div className="cloze-page">
         <div className={`cloze-shell${scope?.level === "C1" ? " cloze-shell--c1" : ""}`}>
         <div className="cloze-topbar">
-          <Link to={`/modules/exam-preparation/${scope?.levelPath || "b1"}/${scope?.level === "C1" ? "lesen" : "sprachbausteine"}/cloze-matching`} className="cloze-topbar__back">
+          <Link to={`${examPreparationLevelPath(scope)}/${scope?.level === "C1" ? "lesen" : "sprachbausteine"}/cloze-matching`} className="cloze-topbar__back">
             {scope?.level === "C1" ? "← Zurück zu Lesen Teil 1" : "← Zurück zu Sprachbausteine"}
           </Link>
           <span className="cloze-topbar__meta">

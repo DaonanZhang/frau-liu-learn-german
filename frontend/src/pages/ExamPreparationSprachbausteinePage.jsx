@@ -1,22 +1,26 @@
 import { Link, Navigate, useParams } from "react-router-dom";
 import { SPRACHBAUSTEINE_TYPES, examPreparationTypesForLevel } from "./examPreparationTypeContent.js";
 import "./ExamPreparationSprachbausteinePage.css";
-import { examPreparationScope } from "../utils/examPreparationScope.js";
+import { examPreparationLevelPath, examPreparationScope } from "../utils/examPreparationScope.js";
 import { useExamPreparationStatistics } from "../hooks/useExamPreparationStatistics.js";
 import ExamPreparationCountMeta from "../components/examPreparation/ExamPreparationCountMeta.jsx";
 
 export default function ExamPreparationSprachbausteinePage() {
-  const scope = examPreparationScope(useParams().level);
+  const { examType, level } = useParams();
+  const scope = examPreparationScope(level, examType);
   const statistics = useExamPreparationStatistics();
   if (!scope) return <Navigate to="/modules/exam-preparation" replace />;
-  const typeCounts = statistics?.[scope.level]?.types;
+  const isGoethe = scope.examType === "GOETHE";
+  const typeCounts = isGoethe
+    ? statistics?.byExamType?.GOETHE?.[scope.level]?.types
+    : statistics?.[scope.level]?.types;
   if (scope.level === "C1") {
     return <Navigate to={`/modules/exam-preparation/${scope.levelPath}/sprachbausteine/cloze-choice`} replace />;
   }
   return (
     <div className="exam-sprach-page">
       <div className="exam-sprach-topbar">
-        <Link to={`/modules/exam-preparation/${scope.levelPath}`} className="exam-sprach-topbar__back">
+        <Link to={examPreparationLevelPath(scope)} className="exam-sprach-topbar__back">
           ← 返回备考季
         </Link>
       </div>
@@ -35,7 +39,9 @@ export default function ExamPreparationSprachbausteinePage() {
 
       <section className="exam-sprach-type-grid" aria-label="语法题型列表">
         {examPreparationTypesForLevel(SPRACHBAUSTEINE_TYPES, scope.level).map((item, index) => (
-          <Link key={item.key} to={item.to.replace("/modules/exam-preparation/", `/modules/exam-preparation/${scope.levelPath}/`)} className="exam-sprach-type exam-sprach-type--link">
+          <Link key={item.key} to={isGoethe
+            ? `${examPreparationLevelPath(scope)}/sprachbausteine/${item.key}`
+            : item.to.replace("/modules/exam-preparation/", `/modules/exam-preparation/${scope.levelPath}/`)} className="exam-sprach-type exam-sprach-type--link">
             <div className="exam-sprach-type__top">
               <h2 className="exam-sprach-type__title">{item.title}</h2>
             </div>

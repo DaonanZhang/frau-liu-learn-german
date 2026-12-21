@@ -216,19 +216,20 @@ class ExamPreparationStatisticsApiTests(APITestCase):
         self.assertEqual(response.data["levels"]["B1"]["exercise_count"], 1)
         self.assertEqual(response.data["levels"]["B1"]["module_count"], 0)
 
-    def test_goethe_b1_statistics_include_only_open_exercise_modules(self):
+    def test_goethe_b1_statistics_include_all_exercises_in_open_modules_without_entitlement(self):
         for writing_part in (1, 2, 3):
-            base = ExerciseBase.objects.create(
-                exam_type="GOETHE",
-                level="B1",
-                skill="WRITING",
-                exercise_type="WRITING_PROMPT",
-                external_id=f"goethe-writing-{writing_part}",
-            )
-            WritingExercise.objects.create(
-                exercise_base=base,
-                content={"writing_part": writing_part},
-            )
+            for index in range(1, 5):
+                base = ExerciseBase.objects.create(
+                    exam_type="GOETHE",
+                    level="B1",
+                    skill="WRITING",
+                    exercise_type="WRITING_PROMPT",
+                    external_id=f"goethe-writing-{writing_part}-{index}",
+                )
+                WritingExercise.objects.create(
+                    exercise_base=base,
+                    content={"writing_part": writing_part},
+                )
         ExerciseBase.objects.create(
             exam_type="GOETHE",
             level="B1",
@@ -256,13 +257,15 @@ class ExamPreparationStatisticsApiTests(APITestCase):
         )
         self.client.force_authenticate(self.user)
 
+        self.assertFalse(Entitlement.objects.filter(user=self.user).exists())
+
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         goethe_b1 = response.data["exam_types"]["GOETHE"]["B1"]
         self.assertEqual(goethe_b1["module_count"], 3)
-        self.assertEqual(goethe_b1["exercise_count"], 9)
-        self.assertEqual(goethe_b1["skills"]["WRITING"], {"exercise_count": 3, "type_count": 3})
+        self.assertEqual(goethe_b1["exercise_count"], 18)
+        self.assertEqual(goethe_b1["skills"]["WRITING"], {"exercise_count": 12, "type_count": 3})
         self.assertEqual(goethe_b1["skills"]["SPEAKING"], {"exercise_count": 3, "type_count": 2})
         self.assertEqual(goethe_b1["skills"]["READING"], {"exercise_count": 3, "type_count": 2})
         self.assertEqual(goethe_b1["skills"]["SPRACHBAUSTEIN"], {"exercise_count": 0, "type_count": 0})

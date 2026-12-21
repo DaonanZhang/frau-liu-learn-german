@@ -215,4 +215,29 @@ describe("ExamPreparationWritingPage", () => {
     );
     expect(screen.getByLabelText("1 道题目")).toBeInTheDocument();
   });
+
+  it("keeps locked Goethe cards visible using unmasked Teil metadata", async () => {
+    fetchWritingExercises.mockResolvedValue({
+      count: 4,
+      results: [
+        { id: 501, writing_part: 2, content: { writing_part: 2 }, show_free_trial_badge: true, exercise_base: { title: "Thema 1", exam_type: "GOETHE", level: "B1" } },
+        { id: 502, writing_part: 2, content: { writing_part: 2 }, show_free_trial_badge: true, exercise_base: { title: "Thema 2", exam_type: "GOETHE", level: "B1" } },
+        { id: 503, writing_part: 2, content: { writing_part: 2 }, show_free_trial_badge: true, exercise_base: { title: "Thema 3", exam_type: "GOETHE", level: "B1" } },
+        { id: 504, writing_part: 2, content: {}, is_locked: true, exercise_base: { title: "Thema 4", exam_type: "GOETHE", level: "B1" } },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/modules/exam-preparation/goethe/b1/schreiben/teil/2"]}>
+        <Routes>
+          <Route path="/modules/exam-preparation/:examType/:level/schreiben/teil/:writingPart" element={<ExamPreparationWritingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Thema 4" })).toBeInTheDocument();
+    expect(screen.getAllByLabelText("免费试用")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: /Thema 4/ })).toHaveTextContent("购买后解锁");
+    expect(screen.getByLabelText("4 道题目")).toBeInTheDocument();
+  });
 });

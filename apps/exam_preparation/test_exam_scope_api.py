@@ -115,6 +115,64 @@ class ExerciseScopeApiTests(APITestCase):
             ["teil5-001", "teil5-002"],
         )
 
+    def test_goethe_reading_trial_allowance_is_independent_per_teil(self):
+        for index in range(1, 5):
+            for teil in (1, 5):
+                base = ExerciseBase.objects.create(
+                    exam_type="GOETHE",
+                    level="B1",
+                    skill=ExerciseBase.Skill.READING,
+                    exercise_type=ExerciseBase.ExerciseType.READING_UNDERSTANDING,
+                    external_id=f"teil{teil}-{index:03d}",
+                    title=f"Teil {teil} - {index}",
+                )
+                ReadingUnderstandingExercise.objects.create(exercise_base=base, text_markdown="Text")
+
+        url = reverse("exam-prep-reading-understanding-exercises-list")
+        for teil in (1, 5):
+            response = self.client.get(
+                url,
+                {
+                    "exam_type": "GOETHE",
+                    "level": "B1",
+                    "external_id_prefix": f"teil{teil}-",
+                },
+            )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.data), 4)
+            self.assertEqual([row["is_locked"] for row in response.data], [False, False, False, True])
+
+    def test_goethe_writing_trial_allowance_and_routing_metadata_are_independent_per_teil(self):
+        for index in range(1, 5):
+            for teil in (1, 2, 3):
+                base = ExerciseBase.objects.create(
+                    exam_type="GOETHE",
+                    level="B1",
+                    skill=ExerciseBase.Skill.WRITING,
+                    exercise_type=ExerciseBase.ExerciseType.WRITING_PROMPT,
+                    external_id=f"teil{teil}-{index:03d}",
+                    title=f"Teil {teil} - {index}",
+                )
+                WritingExercise.objects.create(
+                    exercise_base=base,
+                    request_text="Request",
+                    task_text="Task",
+                    content={"writing_part": teil},
+                )
+
+        response = self.client.get(
+            reverse("exam-prep-writing-exercises-list"),
+            {"exam_type": "GOETHE", "level": "B1"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        for teil in (1, 2, 3):
+            rows = [row for row in response.data if row["writing_part"] == teil]
+            self.assertEqual(len(rows), 4)
+            self.assertEqual([row["is_locked"] for row in rows], [False, False, False, True])
+            self.assertEqual(rows[-1]["content"], {})
+
     def test_list_exposes_completion_from_checked_user_state(self):
         listening_id = self.ids["exam-prep-listening-exercises-list"]["B1"]
         listening = ListeningExercise.objects.get(pk=listening_id)

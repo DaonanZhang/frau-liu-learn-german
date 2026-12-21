@@ -3,6 +3,7 @@ from __future__ import annotations
 from rest_framework import serializers
 
 from apps.exam_preparation.access import (
+    get_free_trial_group_key,
     get_free_trial_exercise_ids,
     user_has_full_exam_preparation_access,
 )
@@ -67,6 +68,7 @@ class TrialAwareExerciseSerializerMixin:
             exercise.exercise_base.exam_type,
             exercise.exercise_base.level,
             exercise_type,
+            get_free_trial_group_key(exercise),
         )
         free_ids_by_type = self.context.setdefault("free_trial_exercise_ids", {})
         if cache_key not in free_ids_by_type:
@@ -706,8 +708,12 @@ class ClozeMatchingExerciseDetailSerializer(serializers.ModelSerializer):
 class WritingExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwareExerciseSerializerMixin, serializers.ModelSerializer):
     is_locked = serializers.SerializerMethodField()
     show_free_trial_badge = serializers.SerializerMethodField()
+    writing_part = serializers.SerializerMethodField()
     exercise_base = ExerciseBaseSerializer(read_only=True)
     locked_content_fields = ("request_text", "task_text", "content")
+
+    def get_writing_part(self, exercise):
+        return (exercise.content or {}).get("writing_part")
 
     class Meta:
         model = WritingExercise
@@ -716,6 +722,7 @@ class WritingExerciseSerializer(CompletionAwareExerciseSerializerMixin, TrialAwa
             "is_locked",
             "show_free_trial_badge",
             "is_completed",
+            "writing_part",
             "exercise_base",
             "request_text",
             "time_limit_minutes",

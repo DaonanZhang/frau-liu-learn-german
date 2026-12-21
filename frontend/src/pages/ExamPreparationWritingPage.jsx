@@ -14,6 +14,10 @@ const GOETHE_WRITING_PARTS = [
   { part: 3, title: "Formelle E-Mail", description: "根据情境完成一封正式短邮件。" },
 ];
 
+function getWritingPart(exercise) {
+  return Number(exercise?.writing_part ?? exercise?.content?.writing_part);
+}
+
 export default function ExamPreparationWritingPage() {
   const { examType, level, writingPart } = useParams();
   const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
@@ -67,7 +71,7 @@ export default function ExamPreparationWritingPage() {
   }
 
   const visibleExercises = isGoethe && selectedPart
-    ? exercises.filter((exercise) => Number(exercise?.content?.writing_part) === selectedPart)
+    ? exercises.filter((exercise) => getWritingPart(exercise) === selectedPart)
     : exercises;
   const visibleExerciseCount = isGoethe && selectedPart ? visibleExercises.length : exerciseCount;
   const showsGoethePartRouter = isGoethe && !selectedPart;
@@ -106,7 +110,7 @@ export default function ExamPreparationWritingPage() {
         <section className="writing-part-grid" aria-label="Goethe B1 写作部分">
           {GOETHE_WRITING_PARTS.map((part) => {
             const count = exercises.filter(
-              (exercise) => Number(exercise?.content?.writing_part) === part.part,
+              (exercise) => getWritingPart(exercise) === part.part,
             ).length;
             return (
               <Link
@@ -142,7 +146,7 @@ export default function ExamPreparationWritingPage() {
                   <div className="writing-entry-card__meta">
                     <div className="writing-entry-card__badges">
                       <span className="writing-entry-card__chip">
-                        {exercise?.content?.writing_part ? `Teil ${exercise.content.writing_part}` : "写作任务"}
+                        {getWritingPart(exercise) ? `Teil ${getWritingPart(exercise)}` : "写作任务"}
                       </span>
                       {showFreeTrialBadge ? (
                         <span className="writing-entry-card__trial-badge" aria-label="免费试用">

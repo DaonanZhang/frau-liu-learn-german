@@ -220,6 +220,8 @@ After run:
 - After `Prüfen`, every exercise page in the `exam_preparation` module must provide a `Wiederholen` action that clears all answers and resets the page to the initial unanswered state.
 - After `Prüfen`, if the learner selected a wrong option, the correct option must still be visibly highlighted in green inside the option list.
 - Keep these behaviors consistent across all current and future `exam_preparation` exercise types.
+- Whenever a new exam-preparation module or Teil is added, explicitly verify whether selectable-text dictionary translation is enabled for every relevant learning-text region. If its exam scope does not yet have a supported dictionary collection, evaluate and add the corresponding frontend and backend collection support when appropriate; keep collections separated by exam family and level.
+- Whenever a new exam-preparation module or Teil is added, explicitly verify the post-`Prüfen` wrong-answer navigation. For objectively graded exercises, the result summary must let the learner select a wrong item, navigate or scroll to its exact question, move keyboard focus to the target, and show a clear temporary highlight. Do not invent correct/incorrect scoring or wrong-answer navigation for writing, speaking, or other exercises without objective grading logic.
 
 ## Frontend UI Responsiveness Rule
 - For every frontend UI change, always consider desktop, iPad/tablet, and mobile layouts together instead of optimizing only for desktop.

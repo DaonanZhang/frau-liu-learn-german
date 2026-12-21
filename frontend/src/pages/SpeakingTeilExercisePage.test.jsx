@@ -209,7 +209,12 @@ describe("SpeakingTeilExercisePage text annotations", () => {
     expect(screen.getByText("Vielen Dank für die Präsentation.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "对话排序" })).not.toBeInTheDocument();
     expect(screen.getByText("Dauer: 3–4 Minuten")).toBeInTheDocument();
-    expect(container.querySelector(".speaking-detail-goethe-slide__canvas")).toBeInTheDocument();
+    expect(container.querySelector(".speaking-detail-goethe-slide__canvas"))
+      .toHaveAttribute("data-exam-annotation-region", "slide:Folie_01:content");
+    expect(screen.getByText("Aufgabe für Folie 1"))
+      .toHaveAttribute("data-exam-annotation-region", "slide:Folie_01:description");
+    expect(screen.getByTestId("dictionary-overlay"))
+      .toHaveAttribute("data-collection-key", "exam:GOETHE:B1");
 
     fireEvent.click(screen.getByRole("button", { name: "Folie 2 anzeigen" }));
     expect(screen.getByText("Aufgabe für Folie 2")).toBeInTheDocument();
@@ -658,6 +663,8 @@ describe("SpeakingTeilExercisePage text annotations", () => {
       levelPath: "b1",
     }, 1);
     expect(container.querySelector(".speaking-detail-b1-layout")).toBeInTheDocument();
+    expect(screen.getByTestId("dictionary-overlay"))
+      .toHaveAttribute("data-collection-key", "exam:GOETHE:B1");
     expect(screen.getByRole("heading", { level: 2, name: "Gemeinsam etwas planen" })).toBeInTheDocument();
     expect(screen.getByText("Planen Sie zwei Termine.")).toBeInTheDocument();
     expect(screen.getByText("Wo treffen wir uns?")).toBeInTheDocument();
@@ -669,7 +676,7 @@ describe("SpeakingTeilExercisePage text annotations", () => {
     );
   });
 
-  it("does not enable the dictionary for an unsupported exam collection", async () => {
+  it("enables the Goethe B1 dictionary collection", async () => {
     fetchSpeakingTeilExerciseDetail.mockResolvedValue({
       ...teil1Exercise,
       exercise_base: { ...teil1Exercise.exercise_base, exam_type: "Goethe" },
@@ -677,7 +684,8 @@ describe("SpeakingTeilExercisePage text annotations", () => {
     renderPage(1, 47);
 
     expect(await screen.findByText("Stellen Sie sich vor.")).toBeInTheDocument();
-    expect(screen.queryByTestId("dictionary-overlay")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dictionary-overlay"))
+      .toHaveAttribute("data-collection-key", "exam:GOETHE:B1");
   });
 
   it("hides the task text for TELC B2 Sprechen Teil 2", async () => {

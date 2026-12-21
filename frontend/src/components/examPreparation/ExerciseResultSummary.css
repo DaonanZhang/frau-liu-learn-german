@@ -57,6 +57,20 @@
   font: inherit;
   font-size: 0.82rem;
   font-weight: 800;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.exercise-result-summary__wrong-list button:hover,
+.exercise-result-summary__wrong-list button[aria-current="true"] {
+  border-color: rgba(181, 92, 82, 0.58);
+  background: #ffe6e2;
+  box-shadow: 0 0.35rem 0.9rem rgba(156, 67, 57, 0.14);
+  transform: translateY(-1px);
+}
+
+.exercise-result-summary__wrong-list button:focus-visible {
+  outline: 3px solid rgba(210, 146, 65, 0.46);
+  outline-offset: 2px;
 }
 
 .exercise-result-target--highlighted {

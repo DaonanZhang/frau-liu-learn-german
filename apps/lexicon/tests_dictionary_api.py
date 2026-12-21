@@ -304,6 +304,25 @@ class DictionaryApiTests(TestCase):
         self.assertEqual(self.client.post(self.favorite_url(self.gehen), {}, format="json").status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(self.client.delete(self.favorite_url(self.gehen), {}, format="json").status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_goethe_b1_collection_lookup_and_favorite_are_supported(self):
+        collection_key = "exam:GOETHE:B1"
+
+        lookup = self.client.get(self.lookup_url, {"word": "gehen", "collection_key": collection_key})
+        favorite = self.client.post(
+            self.favorite_url(self.gehen),
+            {"collection_key": collection_key},
+            format="json",
+        )
+
+        self.assertEqual(lookup.status_code, status.HTTP_200_OK)
+        self.assertEqual(favorite.status_code, status.HTTP_200_OK)
+        card = ExamVocabularyCard.objects.get(
+            collection_key=collection_key,
+            normalized_term="gehen",
+            translation_zh="走",
+        )
+        self.assertEqual((card.exam_type, card.level), ("GOETHE", "B1"))
+
     def test_video_collection_favorite_is_scoped_and_missing_video_is_rejected(self):
         video = Video.objects.create(title="A video")
         key = f"video:{video.pk}"

@@ -122,12 +122,59 @@ describe("reading understanding annotations", () => {
 
     await screen.findByText("Passage content");
     expect(container.querySelector(".reading-understanding-shell"))
-      .toHaveClass("reading-understanding-shell--c1");
-    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--c1\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 1\.15fr\) minmax\(18rem, 0\.85fr\)/s);
-    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--c1\s*>\s*\.reading-understanding-text\s*\{[^}]*grid-column:\s*1[^}]*grid-row:\s*4/s);
-    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--c1\s*>\s*\.reading-understanding-questions\s*\{[^}]*grid-column:\s*2[^}]*grid-row:\s*4/s);
-    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--c1\s*>\s*\.reading-understanding-text,[\s\S]*?\.reading-understanding-shell--c1\s*>\s*\.reading-understanding-questions\s*\{[^}]*max-height:\s*min\(68vh, 48rem\)[^}]*overflow-y:\s*auto/s);
-    expect(readingUnderstandingStyles).toMatch(/@media\s*\(max-width:\s*760px\)[\s\S]*?\.reading-understanding-shell--c1\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
+      .toHaveClass("reading-understanding-shell--side-by-side");
+    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--side-by-side\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 1\.15fr\) minmax\(18rem, 0\.85fr\)/s);
+    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--side-by-side\s*>\s*\.reading-understanding-text\s*\{[^}]*grid-column:\s*1[^}]*grid-row:\s*4/s);
+    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--side-by-side\s*>\s*\.reading-understanding-questions\s*\{[^}]*grid-column:\s*2[^}]*grid-row:\s*4/s);
+    expect(readingUnderstandingStyles).toMatch(/\.reading-understanding-shell--side-by-side\s*>\s*\.reading-understanding-text,[\s\S]*?\.reading-understanding-shell--side-by-side\s*>\s*\.reading-understanding-questions\s*\{[^}]*max-height:\s*min\(68vh, 48rem\)[^}]*overflow-y:\s*auto/s);
+    expect(readingUnderstandingStyles).toMatch(/@media\s*\(max-width:\s*760px\)[\s\S]*?\.reading-understanding-shell--side-by-side\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
+  });
+
+  it("uses the existing side-by-side reading layout for Goethe", async () => {
+    fetchReadingUnderstandingExerciseDetail.mockResolvedValue({
+      id: 27,
+      exercise_base: {
+        external_id: "teil1-001",
+        level: "B1",
+        exam_type: "GOETHE",
+        exercise_type: "READING_UNDERSTANDING",
+      },
+      text_markdown: "Passage content",
+      questions: [{
+        id: 201,
+        question_number: 1,
+        question_text: "Question text",
+        answer_options: [
+          { id: 301, option_key: "a", option_text: "First option", is_correct: true },
+          { id: 302, option_key: "b", option_text: "Second option", is_correct: false },
+        ],
+      }],
+    });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/exercise/goethe/b1/27"]}>
+        <Routes>
+          <Route path="/exercise/:examType/:level/:exerciseId" element={<ReadingUnderstandingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByText("Passage content");
+    expect(container.querySelector(".reading-understanding-shell"))
+      .toHaveClass("reading-understanding-shell--side-by-side");
+
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    fireEvent.click(screen.getByDisplayValue("b"));
+    fireEvent.click(screen.getByRole("button", { name: "Prüfen" }));
+    fireEvent.click(await screen.findByRole("button", { name: "定位到错题 1" }));
+
+    const questionCard = screen.getByText(/Question text/).closest("article");
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(questionCard).toHaveClass("exercise-result-target--highlighted");
+    expect(questionCard).toHaveFocus();
+    expect(screen.getByRole("button", { name: "定位到错题 1" }))
+      .toHaveAttribute("aria-current", "true");
   });
 
   it("keeps the annotation key after checking, reveals the correct option, and clears only its scope on Wiederholen", async () => {
@@ -170,6 +217,10 @@ describe("reading understanding annotations", () => {
     const questionCard = screen.getByText(/Question text/).closest("article");
     expect(scrollIntoView).toHaveBeenCalled();
     expect(questionCard).toHaveClass("exercise-result-target--highlighted");
+    expect(questionCard).toHaveAttribute("tabindex", "-1");
+    expect(questionCard).toHaveFocus();
+    expect(screen.getByRole("button", { name: "定位到错题 1" }))
+      .toHaveAttribute("aria-current", "true");
     expect(screen.getByText("telc", { selector: ".reading-understanding-hero__badge" })
       .closest("[data-exam-annotation-region]")).toBeNull();
     expect(screen.getByText("难度：B1", { selector: ".reading-understanding-hero__badge" })

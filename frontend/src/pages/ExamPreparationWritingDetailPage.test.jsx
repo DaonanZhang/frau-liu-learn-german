@@ -243,6 +243,8 @@ describe("ExamPreparationWritingDetailPage text annotations", () => {
     renderGoethePage();
 
     const emailHeading = await screen.findByRole("heading", { name: heading });
+    expect(screen.getByTestId("dictionary-overlay"))
+      .toHaveAttribute("data-collection-key", "exam:GOETHE:B1");
     expect(emailHeading.closest(".writing-detail-request-panel")).toHaveClass("writing-detail-request-panel--email");
     expect(screen.getByText(recipient)).toBeInTheDocument();
     expect(screen.queryByText("真题")).not.toBeInTheDocument();

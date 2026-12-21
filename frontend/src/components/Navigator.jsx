@@ -12,6 +12,7 @@ const EXAM_EXERCISE_SECTIONS = new Set([
   "sprachbausteine/cloze-choice", "sprachbausteine/cloze-matching",
   "hoeren/short-text-prep", "hoeren/short-text-once", "hoeren/dialog-twice",
   "lesen/cloze-matching", "lesen/title-matching", "lesen/understanding", "lesen/ad-matching",
+  "lesen/teil-1", "lesen/teil-5",
   "sprechen/teil-1", "sprechen/teil-2", "sprechen/teil-3",
 ]);
 
@@ -43,10 +44,12 @@ export default function Navigator() {
   const isProfileActive = pathname.startsWith("/profile");
   const isExamPreparationActive = pathname.startsWith("/modules/exam-preparation");
   const isExamPreparationPurchaseActive = pathname === "/modules/exam-preparation/purchase";
-  const examLevelPath = pathname.match(/^\/modules\/exam-preparation\/(?:telc\/)?(b1|b2|c1)(?:\/|$)/i)?.[1]?.toLowerCase() || null;
-  const examScope = examPreparationScope(examLevelPath);
+  const examPathMatch = pathname.match(/^\/modules\/exam-preparation\/(?:(telc|goethe)\/)?(b1|b2|c1)(?:\/|$)/i);
+  const examTypePath = examPathMatch?.[1]?.toUpperCase() || "TELC";
+  const examLevelPath = examPathMatch?.[2]?.toLowerCase() || null;
+  const examScope = examPreparationScope(examLevelPath, examTypePath);
   const isExamPreparationRecordsActive = /^\/modules\/exam-preparation\/telc\/(b1|b2|c1)\/mock-exams(?:\/|$)/i.test(pathname);
-  const exerciseSection = pathname.match(/^\/modules\/exam-preparation\/(?:b1|b2|c1)\/(.+)\/\d+\/?$/i)?.[1]?.toLowerCase();
+  const exerciseSection = pathname.match(/^\/modules\/exam-preparation\/(?:(?:telc|goethe)\/)?(?:b1|b2|c1)\/(.+)\/\d+\/?$/i)?.[1]?.toLowerCase();
   const showDictionaryToggle = /^\/videos\/\d+\/?$/i.test(pathname)
     || EXAM_EXERCISE_SECTIONS.has(exerciseSection)
     || /^\/modules\/exam-preparation\/telc\/(?:b1|b2|c1)\/mock-exam\/?$/i.test(pathname);

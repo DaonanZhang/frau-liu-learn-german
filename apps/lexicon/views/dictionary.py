@@ -19,6 +19,14 @@ from apps.lexicon.models import DictionaryEntry, DictionaryForm
 from apps.lexicon.models.dictionary import normalize_dictionary_form
 
 
+SUPPORTED_EXAM_COLLECTION_KEYS = {
+    "exam:TELC:B1",
+    "exam:TELC:B2",
+    "exam:TELC:C1",
+    "exam:GOETHE:B1",
+}
+
+
 @lru_cache(maxsize=1)
 def _traditional_to_simplified_characters():
     path = Path(settings.BASE_DIR) / "apps/lexicon/data/external/handedict/handedict.u8"
@@ -69,7 +77,7 @@ def _is_traditional_chinese(value):
 def _parse_collection_key(value):
     if not isinstance(value, str) or not value:
         raise ValueError("A valid collection_key is required.")
-    if value in {"exam:TELC:B1", "exam:TELC:B2", "exam:TELC:C1"}:
+    if value in SUPPORTED_EXAM_COLLECTION_KEYS:
         _, exam_type, level = value.split(":")
         return value, exam_type, level
     match = re.fullmatch(r"video:([1-9][0-9]*)", value)

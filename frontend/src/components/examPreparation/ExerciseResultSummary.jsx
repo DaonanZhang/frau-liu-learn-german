@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./ExerciseResultSummary.css";
 
 export default function ExerciseResultSummary({ items = [], visible = false }) {
   const highlightTimerRef = useRef(null);
   const navigationTimerRef = useRef(null);
+  const [activeTargetId, setActiveTargetId] = useState("");
   const scoredItems = useMemo(() => items.filter((item) => item?.targetId), [items]);
   const correctCount = scoredItems.filter((item) => item.isCorrect).length;
   const wrongItems = scoredItems.filter((item) => !item.isCorrect);
@@ -21,10 +22,15 @@ export default function ExerciseResultSummary({ items = [], visible = false }) {
       node.classList.remove("exercise-result-target--highlighted");
     });
     if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
     target.classList.add("exercise-result-target--highlighted");
+    setActiveTargetId(item.targetId);
     highlightTimerRef.current = window.setTimeout(() => {
       target.classList.remove("exercise-result-target--highlighted");
+      setActiveTargetId((current) => current === item.targetId ? "" : current);
     }, 1800);
   }
 
@@ -55,6 +61,8 @@ export default function ExerciseResultSummary({ items = [], visible = false }) {
                 key={item.targetId}
                 type="button"
                 aria-label={`定位到错题 ${item.number}`}
+                aria-current={activeTargetId === item.targetId ? "true" : undefined}
+                title={`跳转到第 ${item.number} 题`}
                 onClick={() => navigateTo(item)}
               >
                 {item.number}

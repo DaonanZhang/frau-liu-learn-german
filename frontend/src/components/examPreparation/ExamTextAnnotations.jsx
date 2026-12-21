@@ -34,6 +34,12 @@ import { useDictionaryPreference } from "../dictionary/DictionaryPreference.jsx"
 const EMPTY_STATE = { version: 1, regions: {} };
 const AnnotationContext = createContext(null);
 const INTERACTIVE_SELECTOR = "button,a,label,[role=button]";
+const SUPPORTED_EXAM_DICTIONARY_COLLECTIONS = new Set([
+  "exam:TELC:B1",
+  "exam:TELC:B2",
+  "exam:TELC:C1",
+  "exam:GOETHE:B1",
+]);
 
 function customHighlightsAvailable() {
   try {
@@ -127,9 +133,8 @@ function installHighlightStyles(providerId) {
 export function examDictionaryCollectionKey(exercise, scope) {
   const level = String(exercise?.exercise_base?.level || scope?.level || "").trim().toUpperCase();
   const examType = String(exercise?.exercise_base?.exam_type || scope?.examType || "").trim().toUpperCase();
-  return examType === "TELC" && ["B1", "B2", "C1"].includes(level)
-    ? `exam:TELC:${level}`
-    : null;
+  const collectionKey = `exam:${examType}:${level}`;
+  return SUPPORTED_EXAM_DICTIONARY_COLLECTIONS.has(collectionKey) ? collectionKey : null;
 }
 
 export function ExamTextAnnotationProvider({

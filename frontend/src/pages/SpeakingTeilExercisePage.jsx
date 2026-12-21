@@ -920,15 +920,25 @@ export default function SpeakingTeilExercisePage({ teil }) {
               ))}
             </nav>
             <article className="speaking-detail-goethe-slide">
-              <p className="speaking-detail-goethe-slide__prompt">{currentSlide.description}</p>
-              <div className="speaking-detail-goethe-slide__canvas">
+              <AnnotatableTextRegion
+                as="p"
+                className="speaking-detail-goethe-slide__prompt"
+                regionId={`slide:${currentSlide.id}:description`}
+              >
+                {currentSlide.description}
+              </AnnotatableTextRegion>
+              <AnnotatableTextRegion
+                as="div"
+                className="speaking-detail-goethe-slide__canvas"
+                regionId={`slide:${currentSlide.id}:content`}
+              >
                 <PresentationNotesContent
                   text={currentSlide.content}
                   questions={[]}
                   values={{}}
                   onChange={() => {}}
                 />
-              </div>
+              </AnnotatableTextRegion>
             </article>
             {currentSlideTurns.length ? (
               <div className="speaking-detail-goethe-presentation__example">

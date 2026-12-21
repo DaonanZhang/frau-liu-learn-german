@@ -34,6 +34,11 @@ describe("dictionary navigation switch", () => {
     "/modules/exam-preparation/b1/sprechen/teil-3/4",
     "/modules/exam-preparation/b2/sprachbausteine/cloze-choice/25",
     "/modules/exam-preparation/telc/c1/mock-exam?saved=37",
+    "/modules/exam-preparation/goethe/b1/lesen/teil-1/18",
+    "/modules/exam-preparation/goethe/b1/lesen/teil-5/19",
+    "/modules/exam-preparation/goethe/b1/schreiben/12",
+    "/modules/exam-preparation/goethe/b1/sprechen/teil-1/4",
+    "/modules/exam-preparation/goethe/b1/sprechen/teil-2/5",
   ])("shows the switch on %s", (path) => {
     renderLayout(path);
     expect(screen.getByRole("switch", { name: "词典" })).toHaveAttribute("aria-checked", "true");
@@ -49,6 +54,8 @@ describe("dictionary navigation switch", () => {
     "/modules/exam-preparation/c1/schreiben",
     "/modules/exam-preparation/b1/tips/12",
     "/modules/exam-preparation/telc/c1/mock-exams",
+    "/modules/exam-preparation/goethe/b1/lesen/teil-1",
+    "/modules/exam-preparation/goethe/b1/schreiben/teil/1",
     "/modules/exam-preparation/purchase",
   ])("hides the switch on %s", (path) => {
     renderLayout(path);
@@ -67,6 +74,16 @@ describe("dictionary navigation switch", () => {
     expect(restoredToggle).toHaveAttribute("aria-checked", "false");
     fireEvent.click(restoredToggle);
     expect(restoredToggle).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("lets a learner re-enable a previously disabled dictionary from Goethe Lesen", () => {
+    localStorage.setItem("frauliu:dictionary-enabled", "false");
+    renderLayout("/modules/exam-preparation/goethe/b1/lesen/teil-1/18");
+
+    const toggle = screen.getByRole("switch", { name: "词典" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "true");
   });
 });
 

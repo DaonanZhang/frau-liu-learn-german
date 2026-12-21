@@ -68,13 +68,14 @@ describe("exam dictionary collection routing", () => {
     ["B1", "telc", "exam:TELC:B1"],
     ["b2", "TELC", "exam:TELC:B2"],
     ["C1", "TELC", "exam:TELC:C1"],
-  ])("routes %s exercises to the matching TELC collection", (level, examType, expected) => {
+    ["B1", "goethe", "exam:GOETHE:B1"],
+  ])("routes %s %s exercises to the matching exam collection", (level, examType, expected) => {
     expect(examDictionaryCollectionKey({ exercise_base: { level, exam_type: examType } }, null)).toBe(expected);
   });
 
   it("does not create a collection for unsupported exams or levels", () => {
     expect(examDictionaryCollectionKey({ exercise_base: { level: "A2", exam_type: "TELC" } }, null)).toBeNull();
-    expect(examDictionaryCollectionKey({ exercise_base: { level: "B1", exam_type: "GOETHE" } }, null)).toBeNull();
+    expect(examDictionaryCollectionKey({ exercise_base: { level: "B2", exam_type: "GOETHE" } }, null)).toBeNull();
     expect(examDictionaryCollectionKey(null, { level: "B2", examType: "TELC" })).toBe("exam:TELC:B2");
   });
 

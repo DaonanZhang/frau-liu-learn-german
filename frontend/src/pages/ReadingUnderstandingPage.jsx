@@ -114,6 +114,7 @@ export default function ReadingUnderstandingPage({ backPath = "lesen/understandi
   const questions = useMemo(() => {
     return Array.isArray(exercise?.questions) ? exercise.questions : [];
   }, [exercise]);
+  const usesSideBySideLayout = scope?.level === "C1" || scope?.examType === "GOETHE";
   const heroTitle = useMemo(() => {
     const title = exercise?.exercise_base?.title?.trim();
     if (title) {
@@ -202,7 +203,7 @@ export default function ReadingUnderstandingPage({ backPath = "lesen/understandi
       dictionaryEnabled={Boolean(examDictionaryCollectionKey(exercise, scope))}
     >
       <div className="reading-understanding-page">
-        <div className={`reading-understanding-shell${scope?.level === "C1" ? " reading-understanding-shell--c1" : ""}`}>
+        <div className={`reading-understanding-shell${usesSideBySideLayout ? " reading-understanding-shell--side-by-side" : ""}`}>
         <div className="reading-understanding-topbar">
           <Link to={`${examPreparationLevelPath(scope)}/${backPath}`} className="reading-understanding-topbar__back">
             ← Zurück zu Lesen
@@ -244,7 +245,7 @@ export default function ReadingUnderstandingPage({ backPath = "lesen/understandi
 
         <section
           className="reading-understanding-text"
-          onWheel={scope?.level === "C1" ? stopDownwardScrollChainAtBottom : undefined}
+          onWheel={usesSideBySideLayout ? stopDownwardScrollChainAtBottom : undefined}
         >
           <div className="reading-understanding-text__header">
             <span className="reading-understanding-text__label">Lesetext</span>
@@ -261,7 +262,7 @@ export default function ReadingUnderstandingPage({ backPath = "lesen/understandi
 
         <section
           className="reading-understanding-questions"
-          onWheel={scope?.level === "C1" ? stopDownwardScrollChainAtBottom : undefined}
+          onWheel={usesSideBySideLayout ? stopDownwardScrollChainAtBottom : undefined}
         >
           <div className="reading-understanding-question-list">
             {questions.map((question) => (

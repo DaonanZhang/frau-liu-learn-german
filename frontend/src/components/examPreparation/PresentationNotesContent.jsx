@@ -1,9 +1,11 @@
 import "./PresentationNotesContent.css";
+import { Fragment } from "react";
 
-const TOKEN_PATTERN = /(\{\{blank_[^}]+\}\}|<br\s*\/?\s*>|<\/?(?:central|bold)>)/gi;
+const TOKEN_PATTERN = /(\{\{blank_[^}]+\}\}|(?:[ \t]*\r?\n)+[ \t]*|<\/?(?:central|bold)>)/gi;
 
 function normalizeMarkup(value) {
   return String(value || "")
+    .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\\(central|bold)\s*>/gi, "</$1>")
     .replace(/<bold>\s*<central>/gi, "<central><bold>")
     .replace(/<\/central>\s*<\/bold>/gi, "</bold></central>");
@@ -16,7 +18,7 @@ function parseMarkup(value) {
 
   normalizeMarkup(value).split(TOKEN_PATTERN).filter(Boolean).forEach((token) => {
     const lower = token.toLowerCase();
-    if (/^<br\s*\/?\s*>$/i.test(token)) {
+    if (/\r?\n/.test(token)) {
       current().children.push({ type: "break" });
       return;
     }
@@ -110,7 +112,7 @@ export default function PresentationNotesContent({
     return nodes.map((node, index) => {
       const nodeKey = `${path}-${index}`;
       if (node.type === "text") return node.value;
-      if (node.type === "break") return <br key={nodeKey} />;
+      if (node.type === "break") return <Fragment key={nodeKey}><br /><br /></Fragment>;
       if (node.type === "central") {
         return <span className="presentation-notes-content__center" key={nodeKey}>{renderNodes(node.children, nodeKey)}</span>;
       }

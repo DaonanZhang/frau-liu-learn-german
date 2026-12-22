@@ -822,7 +822,11 @@ export default function SpeakingTeilExercisePage({ teil }) {
         <div className="speaking-detail-hero__title-row"><h1>{base.title || taskTitle}</h1>{base.exam_type ? <span className="speaking-detail-title-badge">{base.exam_type}</span> : null}</div>
         <div className="speaking-detail-badges"><span>{base.level || scope?.level}</span>{shouldShowRealExamBadge(base) ? <span className="speaking-detail-badge--exam">真题</span> : null}</div>
       </header>
-      <div className={isC1Telc ? `speaking-detail-c1-layout speaking-detail-c1-layout--teil-${teil}` : usesB1Layout ? "speaking-detail-b1-layout" : undefined}>
+      <div className={isC1Telc
+        ? `speaking-detail-c1-layout speaking-detail-c1-layout--teil-${teil}`
+        : usesB1Layout
+          ? `speaking-detail-b1-layout${usesGoethePresentationTemplate ? " speaking-detail-b1-layout--goethe-presentation" : ""}`
+          : undefined}>
       <section className={`speaking-detail-card speaking-detail-task${isC1Telc && [1, 2].includes(Number(teil)) ? " speaking-detail-task--c1-topic" : ""}`}>
         <p className="speaking-detail-card__eyebrow">Aufgabe</p><h2>{taskTitle}</h2>
         <AnnotatableTextRegion as="p" className="speaking-detail-task__instruction" regionId="task">{exercise.instruction}</AnnotatableTextRegion>
@@ -921,11 +925,16 @@ export default function SpeakingTeilExercisePage({ teil }) {
             </nav>
             <article className="speaking-detail-goethe-slide">
               <AnnotatableTextRegion
-                as="p"
+                as="div"
                 className="speaking-detail-goethe-slide__prompt"
                 regionId={`slide:${currentSlide.id}:description`}
               >
-                {currentSlide.description}
+                <PresentationNotesContent
+                  text={currentSlide.description}
+                  questions={[]}
+                  values={{}}
+                  onChange={() => {}}
+                />
               </AnnotatableTextRegion>
               <AnnotatableTextRegion
                 as="div"

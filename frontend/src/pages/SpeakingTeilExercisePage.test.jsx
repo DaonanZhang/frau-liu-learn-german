@@ -198,12 +198,29 @@ describe("SpeakingTeilExercisePage text annotations", () => {
   }
 
   it("renders Goethe B1 Teil 2 as a five-slide presentation instead of a dialogue-order task", async () => {
-    fetchSpeakingTeilExerciseDetail.mockResolvedValue(goetheTeil2PresentationExercise);
+    fetchSpeakingTeilExerciseDetail.mockResolvedValue({
+      ...goetheTeil2PresentationExercise,
+      content: {
+        ...goetheTeil2PresentationExercise.content,
+        slides: goetheTeil2PresentationExercise.content.slides.map((slide, index) => index === 0
+          ? {
+            ...slide,
+            description: "Erklären Sie das Thema.<br>Nennen Sie ein Beispiel.",
+            content: "<central><bold>Inhalt 1</bold><br>Vor- und Nachteile & Meinung</central>",
+          }
+          : slide),
+      },
+    });
     const { container } = renderPage(2, 49);
 
     expect(await screen.findByRole("heading", { name: "Ein Thema präsentieren" })).toBeInTheDocument();
-    expect(screen.getByText("Aufgabe für Folie 1")).toBeInTheDocument();
+    const slidePrompt = container.querySelector(".speaking-detail-goethe-slide__prompt");
+    expect(slidePrompt).toHaveTextContent("Erklären Sie das Thema.Nennen Sie ein Beispiel.");
+    expect(slidePrompt?.querySelectorAll("br")).toHaveLength(2);
     expect(screen.getByText("Inhalt 1")).toBeInTheDocument();
+    const centeredSlideText = screen.getByText("Inhalt 1").closest(".presentation-notes-content__center");
+    expect(centeredSlideText).toHaveTextContent("Inhalt 1Vor- und Nachteile & Meinung");
+    expect(centeredSlideText?.querySelectorAll("br")).toHaveLength(2);
     expect(screen.getByText("Beispiel für Folie 1")).toBeInTheDocument();
     expect(screen.queryByText("Beispiel für Folie 2")).not.toBeInTheDocument();
     expect(screen.getByText("Vielen Dank für die Präsentation.")).toBeInTheDocument();
@@ -211,8 +228,10 @@ describe("SpeakingTeilExercisePage text annotations", () => {
     expect(screen.getByText("Dauer: 3–4 Minuten")).toBeInTheDocument();
     expect(container.querySelector(".speaking-detail-goethe-slide__canvas"))
       .toHaveAttribute("data-exam-annotation-region", "slide:Folie_01:content");
-    expect(screen.getByText("Aufgabe für Folie 1"))
+    expect(slidePrompt)
       .toHaveAttribute("data-exam-annotation-region", "slide:Folie_01:description");
+    expect(container.querySelector(".speaking-detail-b1-layout"))
+      .toHaveClass("speaking-detail-b1-layout--goethe-presentation");
     expect(screen.getByTestId("dictionary-overlay"))
       .toHaveAttribute("data-collection-key", "exam:GOETHE:B1");
 

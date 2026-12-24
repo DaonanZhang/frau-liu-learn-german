@@ -2,6 +2,7 @@ from importlib import import_module
 
 from django.contrib.auth import get_user_model
 from django.apps import apps as django_apps
+from django.core.management import call_command, get_commands
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
@@ -50,6 +51,45 @@ class DictionaryApiTests(TestCase):
                 ],
                 expected,
             )
+
+    def test_curated_contraction_precedes_external_homographs(self):
+        wrong = self.make_entry("Am", "镅", "noun", 100, source="panlex")
+        curated = self.make_entry("am", "an dem 的缩合；在……（时间或地点）", "preposition", 0, source="curated")
+        self.add_form(wrong, "Am", "")
+        self.add_form(curated, "am", "")
+
+        response = self.client.get(self.lookup_url, {"word": "Am"})
+
+        self.assertEqual(response.data["matches"][0]["id"], curated.pk)
+        self.assertIn(wrong.pk, [match["id"] for match in response.data["matches"]])
+
+    def test_curated_import_can_be_rerun_and_supports_abbreviation_aliases(self):
+        command = "import_curated_dictionary"
+        self.assertIn(command, get_commands())
+        call_command(command)
+        first = self.client.get(self.lookup_url, {"word": "zum"}).data["matches"]
+        call_command(command)
+        second = self.client.get(self.lookup_url, {"word": "zum"}).data["matches"]
+        self.assertEqual(len(second), 1)
+        self.assertEqual(first, second)
+        self.assertIn("zu dem", second[0]["translation_zh"])
+
+        matches = self.client.get(self.lookup_url, {"word": "bzw"}).data["matches"]
+        self.assertEqual(matches[0]["lemma"], "bzw.")
+        self.assertIn("beziehungsweise", matches[0]["translation_zh"])
+
+    def test_curated_compounds_match_their_plural_and_oblique_forms(self):
+        call_command("import_curated_dictionary")
+        for form, lemma, gloss in (
+            ("Belohnungszentren", "Belohnungszentrum", "奖励中枢"),
+            ("Arbeitsplätzen", "Arbeitsplatz", "工作岗位；工作场所"),
+            ("Übernachtungsmöglichkeiten", "Übernachtungsmöglichkeit", "住宿选择；可住宿的地方"),
+            ("Fertigprodukten", "Fertigprodukt", "成品；即食或半成品食品（饮食语境）"),
+            ("Präsentation", "Präsentation", "演示；介绍；报告"),
+        ):
+            with self.subTest(form=form):
+                matches = self.client.get(self.lookup_url, {"word": form}).data["matches"]
+                self.assertEqual([(match["lemma"], match["translation_zh"]) for match in matches], [(lemma, gloss)])
 
     def test_legacy_nfd_vocabulary_card_is_reused_after_normalization(self):
         legacy_term = "du\u0308rfen"

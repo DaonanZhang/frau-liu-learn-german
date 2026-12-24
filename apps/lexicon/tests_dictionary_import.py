@@ -1,15 +1,66 @@
 import gzip
+import json
 import sqlite3
 import tempfile
 import unicodedata
 from pathlib import Path
 
-from django.core.management import call_command
+from django.core.management import call_command, get_commands
 from django.core.management.base import CommandError
 from django.test import TestCase
 
 from apps.lexicon.management.commands.import_local_dictionary import pos_from_tag
 from apps.lexicon.models import DictionaryEntry, DictionaryForm
+
+
+class KaikkiChineseDictionaryImportTests(TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "kaikki_zh.jsonl.gz"
+        self.record = {
+            "entry": {
+                "source": "kaikki_zh", "headword": "Geschäftsreise",
+                "normalized_headword": "geschäftsreise", "translation_zh": "出差",
+                "part_of_speech": "noun", "importance": None,
+            },
+            "forms": [
+                {"form": "Geschäftsreise", "normalized_form": "geschäftsreise", "morphology_tag": ""},
+                {"form": "Geschäftsreisen", "normalized_form": "geschäftsreisen", "morphology_tag": "SUB:NOM:PLU:FEM"},
+            ],
+            "provenance": [{"raw_gloss": "〈阴〉 出差"}],
+        }
+
+    def write_records(self, *records):
+        with gzip.open(self.path, "wt", encoding="utf-8") as output:
+            for record in records:
+                output.write(json.dumps(record) + "\n")
+
+    def test_import_preserves_other_sources_and_is_idempotent(self):
+        self.assertIn("import_kaikki_zh_dictionary", get_commands())
+        original = DictionaryEntry.objects.create(
+            source="wikdict", headword="Geschäftsreise",
+            normalized_headword="geschäftsreise", translation_zh="商务旅行",
+        )
+        self.write_records(self.record)
+        for _ in range(2):
+            call_command("import_kaikki_zh_dictionary", self.path)
+
+        self.assertTrue(DictionaryEntry.objects.filter(pk=original.pk).exists())
+        entry = DictionaryEntry.objects.get(source="kaikki_zh")
+        self.assertEqual(entry.translation_zh, "出差")
+        self.assertEqual(set(entry.forms.values_list("normalized_form", flat=True)), {
+            "geschäftsreise", "geschäftsreisen",
+        })
+        self.assertEqual(entry.forms.count(), 2)
+
+    def test_invalid_source_leaves_dictionary_untouched(self):
+        self.assertIn("import_kaikki_zh_dictionary", get_commands())
+        self.write_records(self.record, {**self.record, "entry": {**self.record["entry"], "source": "panlex"}})
+
+        with self.assertRaisesMessage(CommandError, "line 2"):
+            call_command("import_kaikki_zh_dictionary", self.path)
+        self.assertFalse(DictionaryEntry.objects.exists())
 
 
 class LocalDictionaryImportTests(TestCase):

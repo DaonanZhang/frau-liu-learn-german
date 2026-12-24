@@ -44,6 +44,50 @@ Resource buckets remain:
 
 After running your usual pull command, complete the following steps.
 
+### Dictionary updates: import curated German–Chinese entries
+
+After deploying the dictionary update, run this from the server project
+directory with the same Django settings as the backend:
+
+```bash
+cd /srv/projects/frau-liu-learn-german
+.venv/bin/python manage.py import_curated_dictionary
+```
+
+The command is safe to rerun. It adds the bundled high-frequency entries,
+reviewed compound nouns, corpus vocabulary in
+`apps/lexicon/data/curated_corpus_terms.tsv`, and their lookup forms. It
+needs no external dictionary downloads.
+
+### Exam content updates: repair confirmed line-break splits
+
+After deploying the new command, preview and then apply the confirmed
+word repairs. This joins broken words such as `Präsen- tation` while
+preserving valid hyphens, including suspended compounds such as
+`In- als auch im Ausland`. Rerun after importing any old source files
+that still contain these breaks.
+
+```bash
+.venv/bin/python manage.py repair_exam_word_breaks
+.venv/bin/python manage.py repair_exam_word_breaks --apply
+```
+
+### Dictionary updates: import Chinese Wiktionary
+
+After deploying the import command, copy the reviewed `kaikki_zh.jsonl.gz`
+export and its source/attribution notes to the server's private `tmp/`
+directory. Run the command with the backend's Django settings:
+
+```bash
+cd /srv/projects/frau-liu-learn-german
+.venv/bin/python manage.py import_kaikki_zh_dictionary tmp/kaikki_zh.jsonl.gz
+```
+
+For the first reviewed export, expect 1,677 entries and 14,950 lookup forms
+on a server without this source. Running the same file again adds zero
+entries and zero forms. The export is not bundled with the repository or
+fetched by the command.
+
 ### 1. Run Django migrations
 
 ```bash

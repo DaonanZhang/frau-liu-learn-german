@@ -114,7 +114,7 @@ class DictionaryLookupView(APIView):
         candidates = sorted(
             forms,
             key=lambda form: (
-                {"wikdict": 0, "handedict": 1}.get(form.entry.source, 2),
+                {"curated": -1, "wikdict": 0, "handedict": 1}.get(form.entry.source, 2),
                 unicodedata.normalize("NFC", form.form) != unicodedata.normalize("NFC", word),
                 -(form.entry.importance if form.entry.importance is not None else float("-inf")),
                 form.entry_id,

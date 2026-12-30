@@ -28,6 +28,19 @@ import "./ReadingUnderstandingPage.css";
 const FALLBACK_INSTRUCTION =
   "Lesen Sie den Text und die Aufgaben. Welche Lösung (a, b oder c) ist jeweils richtig?";
 
+function readingPassage(exercise) {
+  const text = String(exercise?.text_markdown || "");
+  const base = exercise?.exercise_base;
+  if (base?.exam_type !== "GOETHE" || base.level !== "B1" || base.external_id !== "teil1-001") {
+    return text;
+  }
+
+  // This transcript has hard wraps within sentences. Explicit <br> lines already have two newlines.
+  return text
+    .replace(/Brief -\r?\ntasche/g, "Brieftasche")
+    .replace(/([^.!?\r\n])\r?\n(?=\S)/g, "$1 ");
+}
+
 function ReadingUnderstandingResetAction({ onReset }) {
   const { clearAnnotations } = useExamTextAnnotations();
 
@@ -251,7 +264,7 @@ export default function ReadingUnderstandingPage({ backPath = "lesen/understandi
             <span className="reading-understanding-text__label">Lesetext</span>
           </div>
           <AnnotatableTextRegion as="div" regionId="passage" className="reading-understanding-text__content">
-            {String(exercise?.text_markdown || "")
+            {readingPassage(exercise)
               .split(/\n+/)
               .filter(Boolean)
               .map((paragraph, index) => (

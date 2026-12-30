@@ -139,7 +139,7 @@ describe("reading understanding annotations", () => {
         exam_type: "GOETHE",
         exercise_type: "READING_UNDERSTANDING",
       },
-      text_markdown: "Passage content",
+      text_markdown: "Mein Alltag ... \n\nDonnerstag, den 23. Juni \n\nBeim\nKochen fand ich meine Brief -\ntasche.\nNun weiß ich es. \n\nBis bald\n\neure Susanne",
       questions: [{
         id: 201,
         question_number: 1,
@@ -159,7 +159,9 @@ describe("reading understanding annotations", () => {
       </MemoryRouter>
     );
 
-    await screen.findByText("Passage content");
+    await screen.findByText("Beim Kochen fand ich meine Brieftasche.");
+    expect(Array.from(container.querySelectorAll(".reading-understanding-text__content p"), (p) => p.textContent.trim()))
+      .toEqual(["Mein Alltag ...", "Donnerstag, den 23. Juni", "Beim Kochen fand ich meine Brieftasche.", "Nun weiß ich es.", "Bis bald", "eure Susanne"]);
     expect(container.querySelector(".reading-understanding-shell"))
       .toHaveClass("reading-understanding-shell--side-by-side");
 

@@ -379,9 +379,9 @@ describe("exam preparation level entry", () => {
       "/modules/exam-preparation/goethe/b1/schreiben",
     );
     expect(within(skills).getByRole("link", { name: /Lesen/ })).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/lesen");
-    expect(within(skills).getByText("Sprachbausteine").closest("article")).toHaveTextContent("即将开放");
+    expect(within(skills).queryByText("Sprachbausteine")).not.toBeInTheDocument();
     expect(within(skills).getByRole("link", { name: /Sprechen/ })).toHaveAttribute("href", "/modules/exam-preparation/goethe/b1/sprechen");
-    expect(within(skills).getAllByText("即将开放")).toHaveLength(2);
+    expect(within(skills).getAllByText("即将开放")).toHaveLength(1);
     expect(within(screen.getByLabelText("笔试模拟考试")).getByText("即将开放")).toBeInTheDocument();
     expect(within(screen.getByLabelText("笔试模拟考试")).queryByRole("button")).not.toBeInTheDocument();
     expect(fetchSavedMockExams).not.toHaveBeenCalled();
@@ -417,8 +417,6 @@ describe("exam preparation level entry", () => {
       .toHaveTextContent(/3 种题型\s*·\s*48 道题目/);
     expect(within(skills).getByRole("link", { name: /Lesen/ }).querySelector(".exam-preparation-count-meta"))
       .toHaveTextContent(/2 种题型\s*·\s*20 道题目/);
-    expect(within(skills).getByText("Sprachbausteine").closest("article")).not.toHaveTextContent("种题型");
-    expect(within(skills).getByText("Sprachbausteine").closest("article")).not.toHaveTextContent("道题目");
     expect(within(skills).getByText("Hören").closest("article")).not.toHaveTextContent("种题型");
     expect(within(skills).getByText("Hören").closest("article")).not.toHaveTextContent("道题目");
   });

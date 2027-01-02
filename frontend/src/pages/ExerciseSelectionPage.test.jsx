@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -52,6 +52,7 @@ describe("ExerciseSelectionPage", () => {
                 description="Beschreibung"
                 fetchExercises={vi.fn().mockResolvedValue({ results: [
                   { id: 1, exercise_base: { title: "Goethe", exam_type: "GOETHE", is_real_exam: true } },
+                  { id: 3, exercise_base: { title: "Practice", is_real_exam: false } },
                   { id: 2, exercise_base: { title: "TELC", exam_type: "TELC", is_real_exam: true } },
                 ] })}
                 buildExerciseHref={(exercise) => `/exercise/${exercise.id}`}
@@ -66,6 +67,15 @@ describe("ExerciseSelectionPage", () => {
     const telcCard = screen.getByRole("heading", { name: "TELC" }).closest(".exercise-selection-card");
     expect(goetheCard).not.toHaveTextContent("真题");
     expect(telcCard).toHaveTextContent("真题");
+
+    const toggle = screen.getByRole("button", { name: "仅看真题", pressed: false });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("Practice")).not.toBeInTheDocument();
+    expect(goetheCard).toBeInTheDocument();
+    expect(telcCard).toHaveTextContent("#3");
+    fireEvent.click(toggle);
+    expect(screen.getByText("Practice")).toBeInTheDocument();
   });
 
   it("sorts completed exercises behind unfinished exercises and marks their cards", async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -39,6 +39,11 @@ describe("ExamPreparationWritingPage", () => {
     expect(cards.map((card) => card.querySelector("h2")?.textContent)).toEqual(["Next", "Done"]);
     expect(cards[1]).toHaveClass("writing-entry-card--completed");
     expect(cards[1]).toHaveTextContent("已完成");
+    const toggle = screen.getByRole("button", { name: "仅看真题" });
+    fireEvent.click(toggle);
+    expect(screen.getByText("暂无真题")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getByText("Next")).toBeInTheDocument();
   });
 
   it("uses the imported title and no article preview for TELC B2", () => {
@@ -144,6 +149,7 @@ describe("ExamPreparationWritingPage", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Umweltschutz" })).toBeInTheDocument();
+    expect(screen.queryByText("仅看真题")).not.toBeInTheDocument();
     expect(fetchWritingExercises).toHaveBeenCalledWith({ examType: "GOETHE", level: "B1", levelPath: "b1" });
     expect(screen.getByText("Teil 2")).toBeInTheDocument();
     expect(screen.getByText("c.a. 80 Wörter")).toBeInTheDocument();

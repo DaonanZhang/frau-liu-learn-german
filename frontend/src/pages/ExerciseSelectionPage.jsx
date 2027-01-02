@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../api/auth/useAuth.js";
 import { showExamPreparationPurchasePrompt } from "../utils/examPreparationTrial.js";
 import { examPreparationScope, shouldShowRealExamBadge } from "../utils/examPreparationScope.js";
+import RealExamFilter from "../components/examPreparation/RealExamFilter.jsx";
 import ExamPreparationCountMeta from "../components/examPreparation/ExamPreparationCountMeta.jsx";
 import "./ExerciseSelectionPage.css";
 
@@ -24,6 +25,7 @@ export default function ExerciseSelectionPage({
   const { examType, level } = useParams();
   const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const { user } = useAuth();
+  const [realOnly, setRealOnly] = useState(false);
   const [exercises, setExercises] = useState([]);
   const [exerciseCount, setExerciseCount] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,6 +39,7 @@ export default function ExerciseSelectionPage({
         setLoading(true);
         setErrorText("");
         setExerciseCount(null);
+        setRealOnly(false);
         if (!scope) return;
         const data = await fetchExercises(scope);
         if (!aborted) {
@@ -81,12 +84,19 @@ export default function ExerciseSelectionPage({
 
   if (!scope) return <Navigate to="/modules/exam-preparation" replace />;
 
+  const visibleCount = realOnly
+    ? exercises.filter((exercise) => exercise.exercise_base?.is_real_exam).length
+    : exerciseCount;
+
   return (
     <div className="exercise-selection-page">
       <div className="exercise-selection-topbar">
         <Link to={typeof backTo === "function" ? backTo(scope) : backTo} className="exercise-selection-topbar__back">
           {backLabel}
         </Link>
+        {scope.examType === "TELC" && !loading && !errorText && exercises.length > 0 ? (
+          <RealExamFilter active={realOnly} onChange={setRealOnly} />
+        ) : null}
       </div>
 
       <section className="exercise-selection-hero">
@@ -96,16 +106,17 @@ export default function ExerciseSelectionPage({
           <p className="exercise-selection-hero__copy">
             {typeof description === "function" ? description(scope) : description}
           </p>
-          {!loading && !errorText ? <ExamPreparationCountMeta items={[{ value: exerciseCount, label: "道题目" }]} /> : null}
+          {!loading && !errorText ? <ExamPreparationCountMeta items={[{ value: visibleCount, label: "道题目" }]} /> : null}
         </div>
       </section>
 
       {loading ? <p className="exercise-selection-state">Aufgaben werden geladen...</p> : null}
       {errorText ? <p className="exercise-selection-state exercise-selection-state--error">{errorText}</p> : null}
 
-      {!loading && !errorText && exercises.length > 0 ? (
+      {!loading && !errorText && visibleCount > 0 ? (
         <section className="exercise-selection-grid" aria-label="Aufgabenliste">
           {exercises.map((exercise, index) => {
+            if (realOnly && !exercise.exercise_base?.is_real_exam) return null;
             const cardTitle =
               buildCardTitle?.(exercise, index, scope) ||
               exercise?.exercise_base?.title?.trim() ||
@@ -188,8 +199,8 @@ export default function ExerciseSelectionPage({
         </section>
       ) : null}
 
-      {!loading && !errorText && exercises.length === 0 ? (
-        <p className="exercise-selection-state">{emptyMessage}</p>
+      {!loading && !errorText && visibleCount === 0 ? (
+        <p className="exercise-selection-state">{realOnly ? "暂无真题" : emptyMessage}</p>
       ) : null}
     </div>
   );

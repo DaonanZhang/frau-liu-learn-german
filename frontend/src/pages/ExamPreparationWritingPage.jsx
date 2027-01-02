@@ -5,6 +5,7 @@ import { useAuth } from "../api/auth/useAuth.js";
 import { showExamPreparationPurchasePrompt } from "../utils/examPreparationTrial.js";
 import { examPreparationLevelPath, examPreparationScope } from "../utils/examPreparationScope.js";
 import { isTelcC1Writing, writingCardContent, writingWordLimitLabel } from "./writingDisplay.js";
+import RealExamFilter from "../components/examPreparation/RealExamFilter.jsx";
 import ExamPreparationCountMeta from "../components/examPreparation/ExamPreparationCountMeta.jsx";
 import "./ExamPreparationWritingPage.css";
 
@@ -23,6 +24,7 @@ export default function ExamPreparationWritingPage() {
   const scope = useMemo(() => examPreparationScope(level, examType), [examType, level]);
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [realOnly, setRealOnly] = useState(false);
   const [exercises, setExercises] = useState([]);
   const [exerciseCount, setExerciseCount] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -36,6 +38,7 @@ export default function ExamPreparationWritingPage() {
         setLoading(true);
         setErrorText("");
         setExerciseCount(null);
+        setRealOnly(false);
         if (!scope) return;
         const data = await fetchWritingExercises(scope);
         if (!aborted) {
@@ -70,10 +73,13 @@ export default function ExamPreparationWritingPage() {
     return <Navigate to={`${examPreparationLevelPath(scope)}/schreiben`} replace />;
   }
 
-  const visibleExercises = isGoethe && selectedPart
+  const partExercises = isGoethe && selectedPart
     ? exercises.filter((exercise) => getWritingPart(exercise) === selectedPart)
     : exercises;
-  const visibleExerciseCount = isGoethe && selectedPart ? visibleExercises.length : exerciseCount;
+  const visibleExercises = realOnly
+    ? partExercises.filter((exercise) => exercise.exercise_base?.is_real_exam)
+    : partExercises;
+  const visibleExerciseCount = realOnly || (isGoethe && selectedPart) ? visibleExercises.length : exerciseCount;
   const showsGoethePartRouter = isGoethe && !selectedPart;
   const backPath = selectedPart
     ? `${examPreparationLevelPath(scope)}/schreiben`
@@ -86,6 +92,9 @@ export default function ExamPreparationWritingPage() {
         <Link to={backPath} className="writing-topbar__back">
           {backLabel}
         </Link>
+        {scope.examType === "TELC" && !loading && !errorText && exercises.length > 0 ? (
+          <RealExamFilter active={realOnly} onChange={setRealOnly} />
+        ) : null}
       </div>
 
       <section className="writing-hero">
@@ -202,7 +211,7 @@ export default function ExamPreparationWritingPage() {
       ) : null}
 
       {!loading && !errorText && !showsGoethePartRouter && visibleExercises.length === 0 ? (
-        <p className="writing-state">暂时还没有可用的写作练习。</p>
+        <p className="writing-state">{realOnly ? "暂无真题" : "暂时还没有可用的写作练习。"}</p>
       ) : null}
     </div>
   );
